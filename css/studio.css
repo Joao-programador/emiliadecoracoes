@@ -1,0 +1,94 @@
+* { box-sizing: border-box; }
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  background: #0b1120;
+  color: #f8fafc;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+}
+
+#viewport {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  display: block;
+}
+
+.glass {
+  background: rgba(15, 23, 42, 0.80);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+}
+
+.custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+.custom-scroll::-webkit-scrollbar-track { background: transparent; }
+.custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.28); border-radius: 999px; }
+.custom-scroll::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.5); }
+
+.pill-btn {
+  transition: all 0.15s ease;
+}
+.pill-btn.active {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: rgba(56, 189, 248, 0.65);
+  color: #e0f2fe;
+}
+
+.tab-btn.active {
+  color: #38bdf8;
+  border-bottom: 2px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.08);
+}
+
+.swatch.active {
+  outline: 2px solid #38bdf8;
+  outline-offset: 2px;
+  transform: scale(1.1);
+}
+
+input[type="range"] {
+  accent-color: #38bdf8;
+}
+
+.fp-key {
+  transition: all 0.08s ease;
+}
+.fp-key.pressed {
+  background: rgba(56, 189, 248, 0.45);
+  border-color: rgba(125, 211, 252, 0.9);
+  color: #ffffff;
+  transform: translateY(1px) scale(0.95);
+}
+#fp-joystick {
+  touch-action: none;
+}
+#fp-minimap {
+  touch-action: manipulation;
+}
+
+/* Shimmer suave para miniaturas sob demanda */
+.thumb-placeholder {
+  background: linear-gradient(90deg, rgba(30,41,59,0.5) 25%, rgba(51,65,85,0.55) 50%, rgba(30,41,59,0.5) 75%);
+  background-size: 200% 100%;
+  animation: thumbShimmer 1.4s ease-in-out infinite;
+}
+@keyframes thumbShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.thumb-img {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.thumb-img.loaded {
+  opacity: 1;
+}
