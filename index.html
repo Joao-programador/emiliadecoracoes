@@ -22,6 +22,7 @@
   </script>
 
   <link rel="stylesheet" href="./css/studio.css" />
+  <link rel="stylesheet" href="./css/hero.css" />
 </head>
 <body>
   <canvas id="viewport" aria-label="Visualização 3D da casa"></canvas>
@@ -285,6 +286,7 @@
       <div class="space-y-2 pt-2 border-t border-rose">
         <div class="text-xs font-semibold text-ink">Restaurar ambiente</div>
         <button id="btn-reset" type="button" class="ui-btn ui-btn-danger w-full !py-2.5" title="Restaurar ambiente original das fotos">Restaurar original</button>
+        <button id="btn-hero-again" type="button" class="ui-btn w-full !py-2.5" title="Rever a tela de boas-vindas">Ver hero de novo</button>
       </div>
     </section>
   </aside>
@@ -591,6 +593,64 @@
     <button type="button" id="btn-reload-scene" class="ui-btn ui-btn-primary" onclick="location.reload()">Recarregar cena</button>
   </div>
 
+  <!-- Hero de primeira visita -->
+  <section id="emilia-hero" class="hero-hidden" aria-label="Boas-vindas">
+    <img src="./assets/logo-emilia-decoracoes.svg" alt="Emilia Decorações" class="hero-logo" />
+    <svg class="hero-scene" viewBox="0 0 680 430" role="img" aria-label="Quarto desenhado em vista isométrica">
+      <g class="hero-orbit">
+        <!-- paredes -->
+        <polygon points="140,300 340,190 340,60 140,170" fill="var(--surface)"/>
+        <polygon points="340,190 560,300 560,170 340,60" fill="var(--surface-muted)"/>
+        <!-- piso -->
+        <polygon points="140,300 340,410 560,300 340,190" fill="var(--wood-soft)"/>
+        <polygon points="140,300 340,410 560,300 560,316 340,426 140,316" fill="var(--wood)"/>
+        <!-- janela em arco -->
+        <path d="M205 235 v-62 a34 34 0 0 1 68 0 v62 z" fill="var(--primary-soft)" stroke="var(--primary)" stroke-width="5"/>
+        <line x1="239" y1="140" x2="239" y2="235" stroke="var(--primary)" stroke-width="4"/>
+        <!-- quadro -->
+        <rect x="420" y="130" width="58" height="74" rx="29" fill="var(--sage-soft)" stroke="var(--sage)" stroke-width="5"/>
+        <!-- estante -->
+        <g>
+          <polygon points="452,268 500,242 500,168 452,194" fill="var(--surface)"/>
+          <polygon points="452,194 500,168 516,177 468,203" fill="var(--wood-soft)"/>
+          <rect x="460" y="205" width="7" height="26" fill="var(--primary)" transform="skewY(-14)"/>
+          <rect x="472" y="200" width="7" height="26" fill="var(--sage)" transform="skewY(-14)"/>
+          <rect x="484" y="195" width="7" height="26" fill="var(--brass)" transform="skewY(-14)"/>
+        </g>
+        <!-- tapete -->
+        <polygon points="255,345 375,410 470,360 350,295" fill="var(--primary-soft)"/>
+        <!-- cama rosa deslizando -->
+        <g class="hero-bed">
+          <polygon points="215,300 215,252 300,205 300,253" fill="var(--surface)"/>
+          <polygon points="215,300 340,368 425,320 300,253" fill="var(--primary)"/>
+          <polygon points="215,300 340,368 340,388 215,320" fill="var(--primary-deep)"/>
+          <polygon points="340,368 425,320 425,340 340,388" fill="var(--rose-dust)"/>
+          <polygon points="232,282 282,254 322,276 272,304" fill="var(--surface)"/>
+          <polygon points="215,300 340,368 425,320 300,253" fill="none" stroke="var(--primary-deep)" stroke-width="3" stroke-dasharray="7 6"/>
+        </g>
+        <!-- luminária -->
+        <circle class="hero-glow" cx="478" cy="262" r="34" fill="var(--brass)"/>
+        <line x1="478" y1="262" x2="478" y2="322" stroke="var(--wood-deep)" stroke-width="5" stroke-linecap="round"/>
+        <path d="M458 262 a20 20 0 0 1 40 0 z" fill="var(--brass)"/>
+        <!-- planta -->
+        <g class="hero-plant">
+          <path d="M520 302 C518 272 516 250 512 228" fill="none" stroke="var(--sage)" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="496" cy="252" rx="10" ry="20" fill="var(--sage)" transform="rotate(-36 496 252)"/>
+          <ellipse cx="532" cy="244" rx="10" ry="21" fill="var(--sage)" transform="rotate(32 532 244)"/>
+          <ellipse cx="514" cy="216" rx="10" ry="22" fill="var(--sage)" transform="rotate(-6 514 216)"/>
+        </g>
+        <path d="M498 302 h44 l-6 34 a8 8 0 0 1 -8 7 h-16 a8 8 0 0 1 -8 -7 z" fill="var(--primary)"/>
+      </g>
+    </svg>
+    <div class="hero-copy">
+      <p class="hero-line-1">Oi, Emilia, pra você <span class="hero-heart">&lt;3</span></p>
+      <p class="hero-line-2">Fiz isso aqui pra pensar cada cantinho do nosso jeito.</p>
+      <p class="hero-line-3">Pra nossa casa ficar ainda mais nossa.</p>
+    </div>
+    <button id="hero-cta" type="button" class="hero-cta">Entrar em casa →</button>
+  </section>
+
+  <script src="./js/hero.js"></script>
   <script type="module" src="./js/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,98 @@
+/* Hero de primeira visita — Emilia Decorações
+   Cena desenhada animada (SVG + CSS), copy aprovado pelo João.
+   Usa apenas os tokens de studio.css. */
+
+#emilia-hero {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(10px, 2.5vh, 22px);
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 90% at 50% 0%, var(--primary-soft) 0%, transparent 55%),
+    var(--bg);
+  overflow: hidden;
+  transition: opacity 0.7s var(--ease-door), transform 0.7s var(--ease-door);
+}
+#emilia-hero.hero-hidden { display: none; }
+#emilia-hero.hero-leaving { opacity: 0; transform: scale(1.04); pointer-events: none; }
+
+.hero-logo {
+  width: clamp(92px, 16vh, 140px);
+  height: auto;
+  background: none;
+  animation: hero-rise 0.9s var(--ease-door) both;
+}
+
+.hero-scene {
+  width: min(680px, 94vw);
+  height: auto;
+  max-height: 46vh;
+  animation: hero-rise 0.9s var(--ease-door) 0.1s both;
+}
+.hero-orbit { transform-origin: 340px 215px; animation: hero-orbit 9s ease-in-out infinite alternate; }
+.hero-bed { animation: hero-bed 9s ease-in-out infinite alternate; }
+.hero-plant { transform-origin: 520px 300px; animation: hero-sway 4.5s ease-in-out infinite alternate; }
+.hero-glow { animation: hero-glow 7s ease-in-out infinite alternate; }
+
+@keyframes hero-orbit {
+  from { transform: rotate(-1.1deg) scale(1); }
+  to   { transform: rotate(1.1deg) scale(1.035); }
+}
+@keyframes hero-bed {
+  0%, 18% { transform: translate(0, 0); }
+  55%, 78% { transform: translate(26px, 10px); }
+  100% { transform: translate(8px, 3px); }
+}
+@keyframes hero-sway {
+  from { transform: rotate(-2deg); }
+  to   { transform: rotate(2.4deg); }
+}
+@keyframes hero-glow {
+  from { opacity: 0.35; }
+  to   { opacity: 0.75; }
+}
+@keyframes hero-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.hero-copy {
+  text-align: center;
+  font-family: var(--font-serif);
+  color: var(--text);
+  max-width: 640px;
+}
+.hero-copy p { margin: 0; opacity: 0; animation: hero-rise 0.9s var(--ease-door) both; }
+.hero-copy .hero-line-1 { font-size: clamp(30px, 6vw, 46px); font-weight: 600; animation-delay: 0.35s; }
+.hero-copy .hero-line-1 .hero-heart { color: var(--primary-deep); }
+.hero-copy .hero-line-2 { font-size: clamp(17px, 3.4vw, 23px); margin-top: 10px; animation-delay: 1.15s; }
+.hero-copy .hero-line-3 { font-size: clamp(17px, 3.4vw, 23px); margin-top: 4px; color: var(--primary-deep); animation-delay: 1.95s; }
+
+.hero-cta {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--surface);
+  background: var(--primary-deep);
+  border: none;
+  border-radius: var(--radius-pill);
+  padding: 14px 34px;
+  cursor: pointer;
+  box-shadow: var(--shadow-warm);
+  animation: hero-rise 0.9s var(--ease-door) 0.55s both;
+  transition: transform 0.2s var(--ease-door), background 0.2s;
+}
+.hero-cta:hover { transform: translateY(-2px); }
+.hero-cta:active { transform: translateY(0) scale(0.98); }
+.hero-cta:focus-visible { outline: none; box-shadow: var(--ring-primary), var(--shadow-warm); }
+
+@media (prefers-reduced-motion: reduce) {
+  #emilia-hero, .hero-logo, .hero-scene, .hero-orbit, .hero-bed,
+  .hero-plant, .hero-glow, .hero-copy p, .hero-cta { animation: none !important; }
+  .hero-copy p { opacity: 1; }
+}
