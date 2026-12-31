@@ -7,6 +7,7 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { FURNITURE_BUILDERS, RECIPES_FURNITURE } from './builders_furniture.js';
 import { APPLIANCES_BATH_BUILDERS, RECIPES_APPLIANCES_BATH } from './builders_appliances_bath.js';
 import { DECOR_LIGHTING_BUILDERS, RECIPES_DECOR_LIGHTING } from './builders_decor_lighting.js';
+import { buildCustomArchetypeModel } from './custom_catalog.js';
 
 export const PARAMETRIC_BUILDERS = {
   ...FURNITURE_BUILDERS,
@@ -145,6 +146,42 @@ export function createModelBuilder({ THREE, cozinhaApi, banheiroApi, sharedTex }
     const leafMat1   = mkMat('#3f7a4c', 0.68, 0.02);
     const leafMat2   = mkMat('#5b9a5b', 0.66, 0.02);
     const screenMat  = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.08, metalness: 0.65 });
+
+    // Despacho para itens customizados criados pela Arquiteta IA
+    if (meta?.isCustom) {
+      const addSphere = (r, seg, x, y, z, mat, sx = 1, sy = 1, sz = 1) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(8, Math.round(seg * 0.75))), mat);
+        m.position.set(x, y, z);
+        if (sx !== 1 || sy !== 1 || sz !== 1) m.scale.set(sx, sy, sz);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        group.add(m);
+        return m;
+      };
+      const addTorus = (r, tube, radSeg, tubSeg, x, y, z, mat, rx = 0, ry = 0, rz = 0, arc = Math.PI * 2) => {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, radSeg, tubSeg, arc), mat);
+        m.position.set(x, y, z);
+        m.rotation.set(rx, ry, rz);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        group.add(m);
+        return m;
+      };
+      const ctx = {
+        THREE, RoundedBoxGeometry, group,
+        w: meta.w, d: meta.d, h: meta.h,
+        colorHex, placement: meta.placement, forPreview,
+        tintMats, lights,
+        mkMat, mkPbr, addBox, addRoundedBox, addCyl, addSphere, addTorus, addPointLight,
+        mats: { mainMat, fabricMat, rugMat, metalMat, darkMetal, chromeMat, goldMat, warmWood, whiteMat, glassMat, leafMat1, leafMat2, screenMat },
+        textures: { texToucan, texBotanical, texBathmatPlaid }
+      };
+      buildCustomArchetypeModel(ctx, meta);
+      if (!forPreview && meta.placement === 'floor' && meta.archetype !== 'rug') {
+        addContactShadow(group, meta.w, meta.d);
+      }
+      return { group, tintMats, lights };
+    }
 
     // Despacho declarativo via MODEL_RECIPES para os 334 itens do catálogo expandido
     const recipe = MODEL_RECIPES[catalogId];

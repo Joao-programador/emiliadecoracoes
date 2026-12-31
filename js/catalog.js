@@ -1,5 +1,5 @@
 // =============================================================================
-// CATÁLOGO COMPLETO (51 BASE + 334 EXTRA = 385 ITENS) + ORIGINAIS (9 ITENS)
+// CATALOGO COMPLETO (51 BASE + 334 EXTRA = 385 ITENS + CUSTOM) + ORIGINAIS (9)
 // =============================================================================
 import { EXTRA_CATALOG } from './extra_catalog.js';
 
@@ -84,4 +84,38 @@ export const ORIGINAL_META = {
 
 export function getMeta(id) {
   return CATALOG.find(c => c.id === id) || ORIGINAL_META[id];
+}
+
+export function getAllCatalogIds() {
+  return new Set(CATALOG.map(c => c.id));
+}
+
+export function getCustomItems() {
+  return CATALOG.filter(c => c.isCustom);
+}
+
+export function registerCustomItem(item) {
+  if (!item || !item.id) return null;
+  const idx = CATALOG.findIndex(c => c.id === item.id);
+  if (idx >= 0) {
+    CATALOG[idx] = item;
+  } else {
+    // Novos itens customizados aparecem no topo do Inventário
+    CATALOG.unshift(item);
+  }
+  return item;
+}
+
+export function removeCustomItemById(id) {
+  const idx = CATALOG.findIndex(c => c.id === id && c.isCustom);
+  if (idx < 0) return false;
+  CATALOG.splice(idx, 1);
+  return true;
+}
+
+export function hydrateCustomCatalog(items) {
+  if (!Array.isArray(items)) return;
+  for (let i = items.length - 1; i >= 0; i--) {
+    registerCustomItem(items[i]);
+  }
 }

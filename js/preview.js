@@ -208,7 +208,7 @@ export function createPreviewModal(THREE, buildModel, onAddItem) {
 
       const baseDisc = new THREE.Mesh(
         new THREE.CylinderGeometry(0.95, 1.0, 0.03, 40),
-        new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.5, metalness: 0.3, transparent: true, opacity: 0.55 })
+        new THREE.MeshStandardMaterial({ color: '#D8D1C4', roughness: 0.85, metalness: 0.05, transparent: true, opacity: 0.85 })
       );
       baseDisc.position.y = -0.02;
       this.scene.add(baseDisc);
@@ -291,7 +291,7 @@ export function createPreviewModal(THREE, buildModel, onAddItem) {
         const sw = document.createElement('button');
         sw.type = 'button';
         sw.setAttribute('aria-label', `Cor ${hex}`);
-        sw.className = 'swatch w-6 h-6 rounded-full border border-white/30 cursor-pointer transition' + (hex.toLowerCase() === this.selectedColor.toLowerCase() ? ' active' : '');
+        sw.className = 'swatch w-6 h-6 rounded-full border border-[#7A736A] cursor-pointer transition' + (hex.toLowerCase() === this.selectedColor.toLowerCase() ? ' active' : '');
         sw.style.background = hex;
         sw.onclick = () => {
           this.selectedColor = hex;

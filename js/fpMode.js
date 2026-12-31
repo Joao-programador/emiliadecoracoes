@@ -379,31 +379,31 @@ export function createFpMode(deps) {
       const toMH = (d) => (d / (maxWZ - minWZ)) * H;
 
       ctx.clearRect(0, 0, W, H);
-      ctx.fillStyle = '#090f1d';
+      ctx.fillStyle = '#FAF8F4';
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.fillStyle = '#ECE7DF';
       ctx.fillRect(toMX(-1.55), toMY(-HALF_D - 2.60), toMW(1.72), toMH(2.60));
 
-      ctx.fillStyle = 'rgba(168, 162, 158, 0.32)';
+      ctx.fillStyle = '#E7E1D6';
       ctx.fillRect(toMX(BN_WORLD.minX), toMY(BN_WORLD.minZ), toMW(BN_WORLD.maxX - BN_WORLD.minX), toMH(BN_WORLD.maxZ - BN_WORLD.minZ));
-      ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 1.4;
       ctx.strokeRect(toMX(BN_WORLD.minX), toMY(BN_WORLD.minZ), toMW(BN_WORLD.maxX - BN_WORLD.minX), toMH(BN_WORLD.maxZ - BN_WORLD.minZ));
 
-      ctx.fillStyle = 'rgba(226, 213, 193, 0.25)';
+      ctx.fillStyle = '#F1EDE5';
       ctx.fillRect(toMX(-HALF_W), toMY(-HALF_D), toMW(ROOM_W), toMH(ROOM_D));
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.65)';
+      ctx.strokeStyle = '#1C1917';
       ctx.lineWidth = 1.8;
       ctx.strokeRect(toMX(-HALF_W), toMY(-HALF_D), toMW(ROOM_W), toMH(ROOM_D));
 
-      ctx.fillStyle = 'rgba(186, 230, 253, 0.16)';
+      ctx.fillStyle = '#EFECE6';
       ctx.fillRect(toMX(CZ_WORLD.minX), toMY(CZ_WORLD.minZ), toMW(CZ_WORLD.maxX - CZ_WORLD.minX), toMH(CZ_WORLD.maxZ - CZ_WORLD.minZ));
-      ctx.strokeStyle = 'rgba(186, 230, 253, 0.48)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 1.4;
       ctx.strokeRect(toMX(CZ_WORLD.minX), toMY(CZ_WORLD.minZ), toMW(CZ_WORLD.maxX - CZ_WORLD.minX), toMH(CZ_WORLD.maxZ - CZ_WORLD.minZ));
 
-      ctx.fillStyle = '#090f1d';
+      ctx.fillStyle = '#FAF8F4';
       ctx.fillRect(toMX(-1.42), toMY(HALF_D - 0.08), toMW(0.82), toMH(0.32));
       if (!roomState.bathDoorEnabled || doorOpen) {
         ctx.fillRect(toMX(0.66), toMY(-HALF_D - 0.22), toMW(0.68), toMH(0.30));
@@ -422,12 +422,12 @@ export function createFpMode(deps) {
         ctx.rotate(-it.group.rotation.y);
         const fw = toMW(it.meta.w * it.scale);
         const fd = toMH(it.meta.d * it.scale);
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
+        ctx.fillStyle = 'rgba(87, 83, 78, 0.45)';
         ctx.fillRect(-fw * 0.5, -fd * 0.5, fw, fd);
         ctx.restore();
       }
 
-      ctx.fillStyle = 'rgba(226, 232, 240, 0.45)';
+      ctx.fillStyle = '#57534E';
       ctx.font = '600 8px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('BANH.', toMX(0.86), toMY(-3.15));
@@ -445,17 +445,17 @@ export function createFpMode(deps) {
       ctx.arc(px, py, 24, dirAngle - halfFov, dirAngle + halfFov);
       ctx.closePath();
       const grad = ctx.createRadialGradient(px, py, 2, px, py, 24);
-      grad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
-      grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+      grad.addColorStop(0, 'rgba(169, 78, 43, 0.42)');
+      grad.addColorStop(1, 'rgba(169, 78, 43, 0.02)');
       ctx.fillStyle = grad;
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(px, py, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#A94E2B';
       ctx.fill();
       ctx.lineWidth = 1.6;
-      ctx.strokeStyle = '#ffffff';
+      ctx.strokeStyle = '#FFFFFF';
       ctx.stroke();
       ctx.restore();
     },

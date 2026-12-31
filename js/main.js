@@ -1,5 +1,5 @@
 // =============================================================================
-// ORQUESTRADOR PRINCIPAL — CENA, RAYCAST, UNDO, CUTAWAY, UI E BOOT INSTANTÂNEO
+// ORQUESTRADOR PRINCIPAL: CENA, RAYCAST, UNDO, CUTAWAY, UI E ARQUITETA IA
 // =============================================================================
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -12,10 +12,18 @@ import {
 } from './constants.js';
 import { createSharedRoomTextures, disposeObject3D, applyStudioEnvironment } from './materials.js';
 import { buildBedroomArchitecture, createCozinha, createBanheiro } from './rooms.js';
-import { CATALOG, getMeta } from './catalog.js';
+import {
+  CATALOG, getMeta, getAllCatalogIds, getCustomItems,
+  registerCustomItem, removeCustomItemById, hydrateCustomCatalog
+} from './catalog.js';
+import {
+  loadCustomCatalog, saveCustomCatalog,
+  exportCustomCatalogJson, parseImportedCustomCatalog
+} from './custom_catalog.js';
 import { createModelBuilder, applySelectiveTint } from './builders.js';
 import { createFpMode } from './fpMode.js';
-import { ThumbnailGenerator, createPreviewModal } from './preview.js';
+import { ThumbnailGenerator, createPreviewModal, thumbCache } from './preview.js';
+import { createAiArchitect } from './ai_architect.js';
 
 // =============================================================================
 // 1. RENDERER, CENA, CÂMERA E CONTROLES
@@ -31,7 +39,7 @@ renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#0b1120');
+scene.background = new THREE.Color('#ECE7DF');
 applyStudioEnvironment(renderer, scene, 0.72);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 60);
@@ -141,7 +149,7 @@ scene.add(gizmoGroup);
 
 const gizmoRing = new THREE.Mesh(
   new THREE.RingGeometry(0.42, 0.47, 48),
-  new THREE.MeshBasicMaterial({ color: '#38bdf8', side: THREE.DoubleSide, transparent: true, opacity: 0.9, depthTest: false })
+  new THREE.MeshBasicMaterial({ color: '#A94E2B', side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthTest: false })
 );
 gizmoRing.rotation.x = -Math.PI / 2;
 gizmoRing.renderOrder = 10;
@@ -149,7 +157,7 @@ gizmoGroup.add(gizmoRing);
 
 const gizmoStem = new THREE.Mesh(
   new THREE.BoxGeometry(0.02, 0.012, 0.34),
-  new THREE.MeshBasicMaterial({ color: '#38bdf8', depthTest: false })
+  new THREE.MeshBasicMaterial({ color: '#A94E2B', depthTest: false })
 );
 gizmoStem.position.set(0, 0.01, 0.58);
 gizmoStem.renderOrder = 10;
@@ -157,7 +165,7 @@ gizmoGroup.add(gizmoStem);
 
 const gizmoHandle = new THREE.Mesh(
   new THREE.SphereGeometry(0.075, 16, 16),
-  new THREE.MeshBasicMaterial({ color: '#22d3ee', depthTest: false })
+  new THREE.MeshBasicMaterial({ color: '#C4623B', depthTest: false })
 );
 gizmoHandle.position.set(0, 0.04, 0.78);
 gizmoHandle.userData.isRotHandle = true;
@@ -681,7 +689,7 @@ function syncInspector() {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-label', `Cor ${hex}`);
-    b.className = 'swatch w-5 h-5 rounded-full border border-white/30 cursor-pointer transition' + (it.color.toLowerCase() === hex.toLowerCase() ? ' active' : '');
+    b.className = 'swatch w-5 h-5 rounded-full border border-[#7A736A] cursor-pointer transition' + (it.color.toLowerCase() === hex.toLowerCase() ? ' active' : '');
     b.style.background = hex;
     b.onclick = () => {
       pushUndo();
@@ -828,6 +836,16 @@ function duplicateSelected() {
 let activeCat = 'all';
 let activeMount = 'all';
 
+function clearInventoryFilters() {
+  activeCat = 'all';
+  activeMount = 'all';
+  const searchEl = document.getElementById('inventory-search');
+  if (searchEl) searchEl.value = '';
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
+  document.querySelectorAll('.mount-btn').forEach(b => b.classList.toggle('active', b.dataset.mount === 'all'));
+  renderInventory('all', '', 'all');
+}
+
 function renderInventory(cat = activeCat, query = '', mount = activeMount) {
   const scrollRoot = document.getElementById('inventory-scroll');
   const grid = document.getElementById('inventory-grid');
@@ -842,38 +860,67 @@ function renderInventory(cat = activeCat, query = '', mount = activeMount) {
   );
 
   if (filtered.length === 0) {
-    grid.innerHTML = `<div class="col-span-2 py-8 text-center text-xs text-slate-400">Nenhum item encontrado com esse filtro.</div>`;
+    grid.innerHTML = `
+      <div class="col-span-2 py-8 px-3 text-center space-y-2.5">
+        <div class="text-xs text-[#57534E]">Nenhum item encontrado com esse filtro.</div>
+        <button id="btn-clear-filters" type="button" class="ui-btn !bg-white !text-xs">Limpar filtros</button>
+      </div>
+    `;
+    document.getElementById('btn-clear-filters')?.addEventListener('click', clearInventoryFilters);
     return;
   }
 
   filtered.forEach(c => {
     const card = document.createElement('div');
-    card.className = 'min-h-[156px] rounded-xl bg-white/5 hover:bg-sky-500/15 border border-white/10 hover:border-sky-400/50 transition flex flex-col overflow-hidden group cursor-pointer';
+    card.className = 'inv-card min-h-[164px] flex flex-col overflow-hidden group cursor-pointer';
     const mountLabel = MOUNT_LABELS[c.placement] || 'Chão';
+    const customBadge = c.isCustom
+      ? `<span class="px-1.5 py-0.5 rounded bg-[#F6EBE5] text-[9px] font-semibold text-[#8F3F20] border border-[#E6C9BC]">IA / Custom</span>`
+      : '';
+    const customDelBtn = c.isCustom
+      ? `<button type="button" class="btn-del-custom w-6 h-6 rounded-[6px] bg-[#FEF2F2] hover:bg-[#B91C1C] text-[#B91C1C] hover:text-white border border-[#DCA5A5] flex items-center justify-center transition cursor-pointer" title="Excluir item customizado" aria-label="Excluir ${c.name}">✕</button>`
+      : '';
+
     card.innerHTML = `
-      <div class="relative h-24 w-full shrink-0 thumb-placeholder flex items-center justify-center p-1.5 overflow-hidden">
-        <img alt="${c.name}" class="thumb-img w-full h-full object-contain group-hover:scale-110 transition-transform duration-300 pointer-events-none" />
-        <span class="absolute top-1.5 left-1.5 px-1.5 py-0.5 rounded bg-slate-950/75 text-[9px] font-medium text-slate-300 border border-white/10">
-          ${mountLabel}
-        </span>
-        <button type="button" class="btn-3d-view absolute top-1.5 right-1.5 w-6 h-6 rounded-lg bg-slate-950/80 hover:bg-sky-500 text-slate-200 hover:text-slate-950 border border-white/15 flex items-center justify-center transition cursor-pointer" title="Inspecionar em 3D (360°)">
-          <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-          </svg>
-        </button>
+      <div class="relative h-24 w-full shrink-0 thumb-placeholder flex items-center justify-center p-1.5 overflow-hidden border-b border-[#EFEAE0]">
+        <img alt="${c.name}" class="thumb-img w-full h-full object-contain group-hover:scale-105 transition-transform duration-200 pointer-events-none" />
+        <div class="absolute top-1.5 left-1.5 flex flex-col gap-1 items-start">
+          <span class="px-1.5 py-0.5 rounded bg-[#FAF8F4]/95 text-[9px] font-semibold text-[#1C1917] border border-[#DDD6CA]">
+            ${mountLabel}
+          </span>
+          ${customBadge}
+        </div>
+        <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+          ${customDelBtn}
+          <button type="button" class="btn-3d-view w-6 h-6 rounded-[6px] bg-[#FAF8F4]/95 hover:bg-[#A94E2B] text-[#1C1917] hover:text-white border border-[#DDD6CA] flex items-center justify-center transition cursor-pointer" title="Inspecionar em 3D (360°)" aria-label="Inspecionar ${c.name} em 3D">
+            <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+            </svg>
+          </button>
+        </div>
       </div>
-      <div class="p-2 flex-1 flex flex-col justify-between gap-1">
-        <div class="text-[11px] font-semibold text-slate-100 leading-tight line-clamp-2">${c.name}</div>
-        <div class="flex items-center justify-between text-[10px] text-slate-400">
+      <div class="p-2 flex-1 flex flex-col justify-between gap-1 bg-white">
+        <div class="text-[11px] font-semibold text-[#1C1917] leading-tight line-clamp-2">${c.name}</div>
+        <div class="flex items-center justify-between text-[10px] text-[#57534E] tabular-nums">
           <span>${c.dims}</span>
-          <span class="text-sky-400 font-semibold group-hover:translate-x-0.5 transition-transform">+ Colocar</span>
+          <span class="text-[#9A4221] font-semibold group-hover:translate-x-0.5 transition-transform">+ Colocar</span>
         </div>
       </div>
     `;
     const img = card.querySelector('img');
     card.onclick = (e) => {
-      if (e.target.closest('.btn-3d-view')) {
+      if (e.target.closest('.btn-del-custom')) {
+        e.stopPropagation();
+        if (removeCustomItemById(c.id)) {
+          saveCustomCatalog(getCustomItems());
+          for (const k of [...thumbCache.keys()]) {
+            if (k.startsWith(c.id + '_')) thumbCache.delete(k);
+          }
+          renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount);
+          showToast(`${c.name} removido do catálogo`);
+        }
+      } else if (e.target.closest('.btn-3d-view')) {
         e.stopPropagation();
         previewModal.open(c);
       } else {
@@ -940,16 +987,20 @@ function refreshSceneList() {
   const list = document.getElementById('scene-list');
   document.getElementById('scene-count').textContent = sceneItems.length;
   list.innerHTML = '';
+  if (sceneItems.length === 0) {
+    list.innerHTML = `<div class="py-8 px-3 text-center text-xs text-[#57534E]">Nenhum objeto na cena. Escolha um item no Inventário para começar.</div>`;
+    return;
+  }
   sceneItems.forEach(it => {
     const active = selectedItem && selectedItem.uid === it.uid;
     const row = document.createElement('div');
-    row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl border text-xs cursor-pointer transition ${active ? 'bg-sky-500/20 border-sky-400/60 text-white' : 'bg-white/5 border-white/10 text-slate-200 hover:bg-white/10'}`;
+    row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] border text-xs cursor-pointer transition ${active ? 'bg-[#F6EBE5] border-[#A94E2B] text-[#1C1917] font-semibold' : 'bg-white border-[#DDD6CA] text-[#1C1917] hover:bg-[#F1EDE5]'}`;
     row.innerHTML = `
       <div class="flex items-center gap-2 min-w-0">
-        <span class="w-3 h-3 rounded-full border border-white/30 shrink-0" style="background:${it.color}"></span>
-        <span class="truncate font-medium">${it.name}</span>
+        <span class="w-3 h-3 rounded-full border border-[#7A736A] shrink-0" style="background:${it.color}"></span>
+        <span class="truncate">${it.name}</span>
       </div>
-      <button type="button" class="del-row text-slate-400 hover:text-rose-400 px-1.5 py-0.5 rounded cursor-pointer" title="Remover">✕</button>
+      <button type="button" class="del-row text-[#57534E] hover:text-[#B91C1C] px-1.5 py-0.5 rounded cursor-pointer" title="Remover" aria-label="Remover ${it.name}">✕</button>
     `;
     row.onclick = (e) => {
       if (e.target.closest('.del-row')) {
@@ -970,7 +1021,7 @@ const wallSwatchBox = document.getElementById('wall-swatches');
 WALL_COLORS.forEach(wc => {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'swatch w-7 h-7 rounded-full border border-white/30 cursor-pointer transition';
+  b.className = 'swatch w-7 h-7 rounded-full border border-[#7A736A] cursor-pointer transition';
   b.style.background = wc.hex;
   b.title = wc.name;
   b.onclick = () => {
@@ -1007,6 +1058,7 @@ function applyLightPreset(preset, recordUndo = true) {
   if (recordUndo) pushUndo();
   roomState.lightPreset = preset;
   if (preset === 'day') {
+    scene.background.set('#ECE7DF');
     ambLight.intensity = 0.55; ambLight.color.set('#f1f5f9');
     ceilingPoint.intensity = 3.4; ceilingPoint.color.set('#f8fbff');
     doorFill.intensity = 0.88; doorFill.color.set('#fff6ea');
@@ -1019,6 +1071,7 @@ function applyLightPreset(preset, recordUndo = true) {
     banheiroApi.windowBounce.intensity = 0.65;
     banheiroApi.bulbMat.emissiveIntensity = 0.95;
   } else if (preset === 'warm') {
+    scene.background.set('#E5DCCB');
     ambLight.intensity = 0.42; ambLight.color.set('#fde68a');
     ceilingPoint.intensity = 2.6; ceilingPoint.color.set('#ffdfb8');
     doorFill.intensity = 0.65; doorFill.color.set('#fdba74');
@@ -1031,6 +1084,7 @@ function applyLightPreset(preset, recordUndo = true) {
     banheiroApi.windowBounce.intensity = 0.45;
     banheiroApi.bulbMat.emissiveIntensity = 0.75;
   } else {
+    scene.background.set('#1B2230');
     ambLight.intensity = 0.16; ambLight.color.set('#64748b');
     ceilingPoint.intensity = 0.45; ceilingPoint.color.set('#ffd29d');
     doorFill.intensity = 0.16; doorFill.color.set('#64748b');
@@ -1117,12 +1171,12 @@ document.querySelectorAll('.cam-btn').forEach(btn => {
 document.getElementById('btn-snap').onclick = (e) => {
   snapEnabled = !snapEnabled;
   e.currentTarget.classList.toggle('active', snapEnabled);
-  showToast(snapEnabled ? 'Snap 10cm ativado' : 'Movimento livre ativado');
+  showToast(snapEnabled ? 'Grade 10 cm ativada' : 'Movimento livre ativado');
 };
 document.getElementById('btn-cutaway').onclick = (e) => {
   cutawayEnabled = !cutawayEnabled;
   e.currentTarget.classList.toggle('active', cutawayEnabled);
-  showToast(cutawayEnabled ? 'Cutaway inteligente ligado' : 'Todas as paredes visíveis');
+  showToast(cutawayEnabled ? 'Paredes automáticas ligadas' : 'Todas as paredes visíveis');
 };
 document.getElementById('btn-door').onclick = (e) => {
   doorOpen = !doorOpen;
@@ -1161,6 +1215,47 @@ document.getElementById('btn-reset').onclick = () => {
   loadOriginalRoom(true);
   showToast('Quarto original restaurado');
 };
+document.getElementById('btn-reset-mobile')?.addEventListener('click', () => {
+  loadOriginalRoom(true);
+  showToast('Quarto original restaurado');
+});
+
+// Exportar e Importar catálogo customizado (JSON)
+document.getElementById('btn-export-custom')?.addEventListener('click', () => {
+  const custom = getCustomItems();
+  if (custom.length === 0) {
+    showToast('Nenhum item customizado para exportar');
+    return;
+  }
+  exportCustomCatalogJson(custom);
+  showToast(`${custom.length} item(ns) customizado(s) exportado(s)`);
+});
+document.getElementById('btn-import-custom')?.addEventListener('click', () => {
+  document.getElementById('input-import-custom')?.click();
+});
+document.getElementById('input-import-custom')?.addEventListener('change', async (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    const added = parseImportedCustomCatalog(text, getAllCatalogIds());
+    if (added.length === 0) {
+      showToast('Nenhum item válido encontrado no JSON');
+      return;
+    }
+    added.forEach(item => {
+      registerCustomItem(item);
+      thumbGen.renderItem(item);
+    });
+    saveCustomCatalog(getCustomItems());
+    renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount);
+    showToast(`${added.length} item(ns) customizado(s) importado(s)`);
+  } catch (err) {
+    showToast(`Erro ao importar JSON: ${err.message}`);
+  } finally {
+    e.target.value = '';
+  }
+});
 
 const fpMode = createFpMode({
   THREE, canvas, camera, controls, sidebar,
@@ -1174,12 +1269,37 @@ const fpMode = createFpMode({
   showToast
 });
 
+const aiArchitect = createAiArchitect({
+  THREE, CZ_WORLD, BN_WORLD, roomState, wallMats, controls,
+  getSceneItems: () => sceneItems,
+  pushUndo,
+  createSceneItem,
+  removeSceneItem,
+  findSurfaceHeightAt,
+  applyFloorStyle,
+  applyLightPreset,
+  selectItem,
+  renderInventory: () => renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount),
+  thumbGen,
+  showToast
+});
+
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && previewModal.isOpen()) {
-    previewModal.close();
-    return;
+  if (e.key === 'Escape') {
+    if (aiArchitect.isSettingsOpen()) {
+      aiArchitect.closeSettings();
+      return;
+    }
+    if (previewModal.isOpen()) {
+      previewModal.close();
+      return;
+    }
+    if (aiArchitect.isDrawerOpen()) {
+      aiArchitect.closeDrawer();
+      return;
+    }
   }
-  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
   if (fpMode.active) {
     fpMode.handleKeyDown(e);
     return;
@@ -1340,6 +1460,9 @@ window.addEventListener('resize', () => {
 // Boot imediato sem bloquear por prewarmAll()
 function bootStudio() {
   try {
+    // Hidrata catalogo customizado antes de restaurar snapshot e renderizar inventario
+    hydrateCustomCatalog(loadCustomCatalog());
+
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved) restoreFromSnapshot(JSON.parse(saved));

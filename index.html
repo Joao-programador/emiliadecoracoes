@@ -9,7 +9,7 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script type="importmap">
   {
@@ -23,89 +23,98 @@
   <link rel="stylesheet" href="./css/studio.css" />
 </head>
 <body>
-  <canvas id="viewport"></canvas>
+  <canvas id="viewport" aria-label="Visualização 3D da casa"></canvas>
 
-  <header class="fixed top-3 left-3 right-3 z-30 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-    <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto">
-      <button id="btn-toggle-sidebar" class="w-8 h-8 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 border border-sky-400/35 text-sky-300 flex items-center justify-center cursor-pointer transition" title="Abrir ou fechar catálogo">
+  <!-- Barra Superior (Superficie de papel solida) -->
+  <header class="fixed top-3 left-3 right-3 z-40 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 pointer-events-none">
+    <div class="paper-panel px-2.5 py-1.5 flex items-center gap-2 shrink-0 pointer-events-auto">
+      <button id="btn-toggle-sidebar" type="button" class="ui-btn !p-2" aria-label="Abrir ou fechar catálogo" title="Abrir ou fechar catálogo">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
         </svg>
       </button>
-      <div class="leading-tight pr-1">
-        <div class="text-xs sm:text-sm font-bold text-white tracking-tight">Minha Casa 3D</div>
-        <div class="text-[10px] text-sky-300/90 hidden sm:block">Quarto, Cozinha e Banheiro</div>
+      <div class="leading-tight pr-1.5">
+        <div class="font-editorial text-base sm:text-lg font-semibold text-[#1C1917] tracking-tight">Emília Decorações</div>
+        <div class="text-[11px] text-[#57534E] hidden 2xl:block">Quarto, Cozinha e Banheiro</div>
       </div>
     </div>
 
-    <div class="glass rounded-2xl p-1.5 hidden lg:flex items-center gap-1 pointer-events-auto">
-      <button class="cam-btn pill-btn active px-2.5 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-200 hover:bg-white/10 cursor-pointer" data-cam="house">Casa Toda</button>
-      <button class="cam-btn pill-btn px-2.5 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-200 hover:bg-white/10 cursor-pointer" data-cam="overview">Quarto</button>
-      <button class="cam-btn pill-btn px-2.5 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-200 hover:bg-white/10 cursor-pointer" data-cam="kitchen">Cozinha</button>
-      <button class="cam-btn pill-btn px-2.5 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-200 hover:bg-white/10 cursor-pointer" data-cam="bathroom">Banheiro</button>
-      <button class="cam-btn pill-btn px-2.5 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-200 hover:bg-white/10 cursor-pointer" data-cam="entrance">Entrada</button>
-      <button class="cam-btn pill-btn px-2.5 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-200 hover:bg-white/10 cursor-pointer" data-cam="bed">Cama</button>
-      <button class="cam-btn pill-btn px-2.5 py-1.5 rounded-xl border border-transparent text-[11px] font-medium text-slate-200 hover:bg-white/10 cursor-pointer" data-cam="top">Planta</button>
-    </div>
+    <nav class="paper-panel p-1 hidden xl:flex items-center gap-1 shrink-0 pointer-events-auto" aria-label="Vistas da câmera">
+      <button type="button" class="cam-btn ui-btn active !px-2 !py-1.5 !text-[11px]" data-cam="house">Casa Toda</button>
+      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="overview">Quarto</button>
+      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="kitchen">Cozinha</button>
+      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="bathroom">Banheiro</button>
+      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="entrance">Entrada</button>
+      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="bed">Cama</button>
+      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="top">Planta</button>
+    </nav>
 
-    <div class="glass rounded-2xl p-1.5 flex items-center gap-1 overflow-x-auto max-w-full custom-scroll pointer-events-auto">
-      <button id="btn-fp-mode" class="pill-btn px-2.5 py-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 hover:bg-emerald-500/35 text-[11px] font-semibold text-emerald-100 whitespace-nowrap cursor-pointer flex items-center gap-1.5 shadow-sm shadow-emerald-500/20" title="Entrar na visão em 1ª pessoa (1,60 m), Tecla V">
-        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+    <div class="paper-panel p-1 flex items-center gap-1 overflow-x-auto min-w-0 max-w-full custom-scroll pointer-events-auto" style="touch-action: pan-x;">
+      <button id="btn-fp-mode" type="button" class="ui-btn ui-btn-primary !px-2.5 !py-1.5" title="Entrar na visão em primeira pessoa (1,60 m), tecla V">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="5" r="2.2" />
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 9.5l-2.5 4.5m3.5-4.5l3 3.5m-2.5-3.5v5.5l-2.5 5m2.5-5l3 5" />
         </svg>
-        <span>Andar (1,60m)</span>
+        <span>Andar (1,60 m)</span>
       </button>
-      <button id="btn-snap" class="pill-btn active px-2.5 py-1.5 rounded-xl border border-white/10 text-[11px] font-medium text-slate-200 hover:bg-white/10 whitespace-nowrap cursor-pointer" title="Grade de 10 cm">Snap 10cm</button>
-      <button id="btn-cutaway" class="pill-btn active px-2.5 py-1.5 rounded-xl border border-white/10 text-[11px] font-medium text-slate-200 hover:bg-white/10 whitespace-nowrap cursor-pointer" title="Ocultar paredes na frente da câmera">Cutaway</button>
-      <button id="btn-door" class="pill-btn active px-2.5 py-1.5 rounded-xl border border-white/10 text-[11px] font-medium text-slate-200 hover:bg-white/10 whitespace-nowrap cursor-pointer" title="Abrir ou fechar porta de alumínio">Porta</button>
-      <button id="btn-clean" class="px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-emerald-500/20 hover:border-emerald-400/40 text-[11px] font-medium text-emerald-200 whitespace-nowrap cursor-pointer transition" title="Remover mochilas e caixa organizadora">Limpar Bagunça</button>
-      <button id="btn-undo" class="px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/15 text-[11px] font-medium text-slate-200 whitespace-nowrap cursor-pointer transition" title="Desfazer (Ctrl+Z)">Desfazer</button>
-      <button id="btn-save" class="px-2.5 py-1.5 rounded-xl border border-sky-400/40 bg-sky-500/20 hover:bg-sky-500/35 text-[11px] font-semibold text-sky-100 whitespace-nowrap cursor-pointer transition" title="Salvar no navegador">Salvar</button>
-      <button id="btn-reset" class="px-2.5 py-1.5 rounded-xl border border-rose-400/30 bg-rose-500/15 hover:bg-rose-500/30 text-[11px] font-medium text-rose-200 whitespace-nowrap cursor-pointer transition" title="Restaurar quarto original das fotos">Original</button>
+      <button id="btn-toggle-ai" type="button" class="ui-btn !px-2.5 !py-1.5" title="Abrir chat da Arquiteta IA">
+        <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h8M8 14h5m-9 6l2.5-2.5H19a2 2 0 002-2V6a2 2 0 00-2-2H5a2 2 0 00-2 2v14z" />
+        </svg>
+        <span>Arquiteta IA</span>
+      </button>
+      <button id="btn-snap" type="button" class="ui-btn active hidden sm:inline-flex !px-2 !py-1.5" title="Alinhar na grade de 10 cm">Grade 10 cm</button>
+      <button id="btn-cutaway" type="button" class="ui-btn active hidden sm:inline-flex !px-2 !py-1.5" title="Esconder paredes na frente da câmera">Paredes auto</button>
+      <button id="btn-door" type="button" class="ui-btn active hidden md:inline-flex !px-2 !py-1.5" title="Abrir ou fechar porta de alumínio">Porta</button>
+      <button id="btn-clean" type="button" class="ui-btn hidden md:inline-flex !px-2 !py-1.5" title="Remover mochilas e caixa organizadora">Limpar</button>
+      <button id="btn-undo" type="button" class="ui-btn !px-2 !py-1.5" title="Desfazer (Ctrl+Z)">Desfazer</button>
+      <button id="btn-save" type="button" class="ui-btn !px-2 !py-1.5" title="Salvar no navegador">Salvar</button>
+      <button id="btn-reset" type="button" class="ui-btn ui-btn-danger hidden sm:inline-flex !px-2 !py-1.5" title="Restaurar ambiente original das fotos">Restaurar</button>
     </div>
   </header>
 
-  <aside id="sidebar" class="fixed top-16 left-3 bottom-3 w-[310px] max-w-[calc(100vw-24px)] z-30 glass rounded-2xl flex flex-col overflow-hidden transition-transform duration-300">
-    <div class="grid grid-cols-3 border-b border-white/10 bg-slate-900/50 text-xs font-semibold">
-      <button class="tab-btn active py-2.5 text-center cursor-pointer transition" data-tab="tab-inventory">Inventário</button>
-      <button class="tab-btn py-2.5 text-center text-slate-400 hover:text-white cursor-pointer transition" data-tab="tab-room">Ambiente</button>
-      <button class="tab-btn py-2.5 text-center text-slate-400 hover:text-white cursor-pointer transition" data-tab="tab-scene">Na Cena</button>
+  <!-- Painel Lateral Esquerdo (Solido #FAF8F4) -->
+  <aside id="sidebar" class="fixed top-[4.5rem] left-3 bottom-3 w-[320px] max-w-[calc(100vw-24px)] z-30 paper-panel flex flex-col overflow-hidden transition-transform duration-200">
+    <div class="grid grid-cols-3 border-b border-[#DDD6CA] bg-[#F1EDE5] text-xs font-semibold" role="tablist">
+      <button type="button" role="tab" class="tab-btn active py-2.5 text-center cursor-pointer" data-tab="tab-inventory">Inventário</button>
+      <button type="button" role="tab" class="tab-btn py-2.5 text-center cursor-pointer" data-tab="tab-room">Ambiente</button>
+      <button type="button" role="tab" class="tab-btn py-2.5 text-center cursor-pointer" data-tab="tab-scene">Na Cena</button>
     </div>
 
+    <!-- ABA INVENTARIO -->
     <section id="tab-inventory" class="tab-panel flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div class="p-3 space-y-2 border-b border-white/10 shrink-0">
+      <div class="p-3 space-y-2.5 border-b border-[#DDD6CA] shrink-0">
         <div class="relative">
-          <input id="inventory-search" type="text" placeholder="Buscar móvel, quadro, planta, luz..."
-            class="w-full pl-8 pr-3 py-1.5 rounded-xl bg-slate-900/80 border border-white/15 text-xs text-white placeholder-slate-400 focus:outline-none focus:border-sky-400" />
-          <svg class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <input id="inventory-search" type="text" placeholder="Buscar móvel, quadro, planta ou luz" aria-label="Buscar no catálogo"
+            class="ui-input pl-8 pr-3 py-2" />
+          <svg class="w-3.5 h-3.5 text-[#57534E] absolute left-2.5 top-2.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M16.65 10.5a6.15 6.15 0 11-12.3 0 6.15 6.15 0 0112.3 0z" />
           </svg>
         </div>
 
-        <div class="flex gap-1 overflow-x-auto custom-scroll pb-0.5" style="touch-action: pan-x;">
-          <button class="cat-btn pill-btn active px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="all">Todos</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="furniture">Móveis</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="storage">Organização</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="kitchen">Cozinha</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="appliances">Eletro</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="bathroom">Banheiro</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="bath_laundry">Lavanderia</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="wall">Parede</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="decor">Tapetes & Plantas</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="lighting">Iluminação</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="tech">Tech & Som</button>
-          <button class="cat-btn pill-btn px-2.5 py-1 rounded-lg border border-white/10 bg-white/5 text-[11px] font-medium whitespace-nowrap cursor-pointer" data-cat="extras">Pets & Extras</button>
+        <div class="flex gap-1 overflow-x-auto custom-scroll pb-0.5" style="touch-action: pan-x;" role="group" aria-label="Categorias">
+          <button type="button" class="cat-btn ui-btn active !text-[11px] !py-1.5" data-cat="all">Todos</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="furniture">Móveis</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="storage">Organização</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="kitchen">Cozinha</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="appliances">Eletro</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="bathroom">Banheiro</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="bath_laundry">Lavanderia</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="wall">Parede</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="decor">Tapetes e Plantas</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="lighting">Iluminação</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="tech">Tech e Som</button>
+          <button type="button" class="cat-btn ui-btn !text-[11px] !py-1.5" data-cat="extras">Pets e Extras</button>
         </div>
 
-        <div class="flex items-center justify-between gap-1 text-[10px]">
-          <span class="text-slate-400">Encaixe:</span>
-          <div class="flex gap-1">
-            <button class="mount-btn pill-btn active px-2 py-0.5 rounded-md border border-white/10 bg-white/5 font-medium cursor-pointer" data-mount="all">Todos</button>
-            <button class="mount-btn pill-btn px-2 py-0.5 rounded-md border border-white/10 bg-white/5 font-medium cursor-pointer" data-mount="floor">Chão</button>
-            <button class="mount-btn pill-btn px-2 py-0.5 rounded-md border border-white/10 bg-white/5 font-medium cursor-pointer" data-mount="wall">Parede</button>
-            <button class="mount-btn pill-btn px-2 py-0.5 rounded-md border border-white/10 bg-white/5 font-medium cursor-pointer" data-mount="tabletop">Mesa</button>
-            <button class="mount-btn pill-btn px-2 py-0.5 rounded-md border border-white/10 bg-white/5 font-medium cursor-pointer" data-mount="ceiling">Teto</button>
+        <div class="flex items-center justify-between gap-1 text-[11px]">
+          <span class="text-[#57534E] font-medium">Encaixe:</span>
+          <div class="flex gap-1 flex-wrap justify-end" role="group" aria-label="Tipo de encaixe">
+            <button type="button" class="mount-btn ui-btn active !text-[11px] !px-2 !py-1" data-mount="all">Todos</button>
+            <button type="button" class="mount-btn ui-btn !text-[11px] !px-2 !py-1" data-mount="floor">Chão</button>
+            <button type="button" class="mount-btn ui-btn !text-[11px] !px-2 !py-1" data-mount="wall">Parede</button>
+            <button type="button" class="mount-btn ui-btn !text-[11px] !px-2 !py-1" data-mount="tabletop">Mesa</button>
+            <button type="button" class="mount-btn ui-btn !text-[11px] !px-2 !py-1" data-mount="ceiling">Teto</button>
           </div>
         </div>
       </div>
@@ -113,258 +122,363 @@
       <div id="inventory-scroll" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3" style="touch-action: pan-y; overscroll-behavior: contain;">
         <div id="inventory-grid" class="grid grid-cols-2 gap-2.5 auto-rows-max"></div>
       </div>
+
+      <div class="px-3 py-2 border-t border-[#DDD6CA] bg-[#F1EDE5] flex items-center justify-between gap-2 shrink-0">
+        <span class="text-[11px] text-[#57534E] font-medium">Itens customizados</span>
+        <div class="flex items-center gap-1.5">
+          <button id="btn-export-custom" type="button" class="ui-btn !bg-white !text-[11px] !py-1" title="Exportar catálogo customizado em JSON">Exportar JSON</button>
+          <button id="btn-import-custom" type="button" class="ui-btn !bg-white !text-[11px] !py-1" title="Importar catálogo customizado em JSON">Importar JSON</button>
+          <input id="input-import-custom" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+      </div>
     </section>
 
-    <section id="tab-room" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-4" style="touch-action: pan-y;">
-      <div class="lg:hidden space-y-1.5">
-        <div class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Câmera</div>
+    <!-- ABA AMBIENTE -->
+    <section id="tab-room" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-5" style="touch-action: pan-y;">
+      <div class="xl:hidden space-y-2">
+        <div class="text-xs font-semibold text-[#1C1917]">Câmera</div>
         <div class="grid grid-cols-3 gap-1.5">
-          <button class="cam-btn pill-btn active px-2 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] cursor-pointer" data-cam="house">Casa Toda</button>
-          <button class="cam-btn pill-btn px-2 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] cursor-pointer" data-cam="overview">Quarto</button>
-          <button class="cam-btn pill-btn px-2 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] cursor-pointer" data-cam="kitchen">Cozinha</button>
-          <button class="cam-btn pill-btn px-2 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] cursor-pointer" data-cam="bathroom">Banheiro</button>
-          <button class="cam-btn pill-btn px-2 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] cursor-pointer" data-cam="entrance">Entrada</button>
-          <button class="cam-btn pill-btn px-2 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] cursor-pointer" data-cam="bed">Cama</button>
-          <button class="cam-btn pill-btn px-2 py-1.5 rounded-xl border border-white/10 bg-white/5 text-[11px] cursor-pointer" data-cam="top">Planta</button>
-          <button id="btn-fp-mode-mobile" class="col-span-2 px-2 py-1.5 rounded-xl border border-emerald-400/50 bg-emerald-500/20 text-[11px] font-semibold text-emerald-100 cursor-pointer">Andar em 1ª Pessoa (1,60m)</button>
+          <button type="button" class="cam-btn ui-btn active" data-cam="house">Casa Toda</button>
+          <button type="button" class="cam-btn ui-btn" data-cam="overview">Quarto</button>
+          <button type="button" class="cam-btn ui-btn" data-cam="kitchen">Cozinha</button>
+          <button type="button" class="cam-btn ui-btn" data-cam="bathroom">Banheiro</button>
+          <button type="button" class="cam-btn ui-btn" data-cam="entrance">Entrada</button>
+          <button type="button" class="cam-btn ui-btn" data-cam="bed">Cama</button>
+          <button type="button" class="cam-btn ui-btn" data-cam="top">Planta</button>
+          <button id="btn-fp-mode-mobile" type="button" class="ui-btn ui-btn-primary col-span-2">Andar (1,60 m)</button>
+        </div>
+      </div>
+
+      <div class="sm:hidden space-y-2">
+        <div class="text-xs font-semibold text-[#1C1917]">Ações rápidas</div>
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" id="btn-reset-mobile" class="ui-btn ui-btn-danger">Restaurar original</button>
         </div>
       </div>
 
       <div class="space-y-2">
-        <div class="flex items-center justify-between">
-          <span class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Cor das Paredes</span>
-          <select id="wall-target" class="bg-slate-900 border border-white/15 rounded-lg px-2 py-1 text-[11px] text-slate-200 focus:outline-none">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold text-[#1C1917]">Cor das paredes</span>
+          <select id="wall-target" aria-label="Escolher parede" class="ui-input !w-auto px-2 py-1 text-[11px]">
             <option value="all">Todas as paredes</option>
-            <option value="west">Destaque: Oeste (Mochilas)</option>
-            <option value="south">Destaque: Sul (Cama)</option>
-            <option value="east">Destaque: Leste (Cabeceira)</option>
-            <option value="north">Destaque: Norte (Estante)</option>
+            <option value="west">Oeste (mochilas)</option>
+            <option value="south">Sul (cama)</option>
+            <option value="east">Leste (cabeceira)</option>
+            <option value="north">Norte (estante)</option>
           </select>
         </div>
         <div id="wall-swatches" class="flex flex-wrap gap-2"></div>
       </div>
 
       <div class="space-y-2">
-        <div class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Piso</div>
+        <div class="text-xs font-semibold text-[#1C1917]">Piso do quarto</div>
         <div class="grid grid-cols-2 gap-2">
-          <button class="floor-btn pill-btn active p-2 rounded-xl border border-white/10 bg-white/5 text-left cursor-pointer" data-floor="mosaic">
-            <div class="text-xs font-semibold">Mosaico Original</div>
-            <div class="text-[10px] text-slate-400">Cerâmica das fotos</div>
+          <button type="button" class="floor-btn ui-btn active !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="mosaic">
+            <span class="text-xs font-semibold">Mosaico Original</span>
+            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Cerâmica das fotos</span>
           </button>
-          <button class="floor-btn pill-btn p-2 rounded-xl border border-white/10 bg-white/5 text-left cursor-pointer" data-floor="wood">
-            <div class="text-xs font-semibold">Madeira Quente</div>
-            <div class="text-[10px] text-slate-400">Laminado carvalho</div>
+          <button type="button" class="floor-btn ui-btn !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="wood">
+            <span class="text-xs font-semibold">Madeira Quente</span>
+            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Laminado carvalho</span>
           </button>
-          <button class="floor-btn pill-btn p-2 rounded-xl border border-white/10 bg-white/5 text-left cursor-pointer" data-floor="concrete">
-            <div class="text-xs font-semibold">Cimento Queimado</div>
-            <div class="text-[10px] text-slate-400">Cinza urbano fosco</div>
+          <button type="button" class="floor-btn ui-btn !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="concrete">
+            <span class="text-xs font-semibold">Cimento Queimado</span>
+            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Cinza urbano fosco</span>
           </button>
-          <button class="floor-btn pill-btn p-2 rounded-xl border border-white/10 bg-white/5 text-left cursor-pointer" data-floor="porcelain">
-            <div class="text-xs font-semibold">Porcelanato Claro</div>
-            <div class="text-[10px] text-slate-400">Bege acetinado</div>
+          <button type="button" class="floor-btn ui-btn !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="porcelain">
+            <span class="text-xs font-semibold">Porcelanato Claro</span>
+            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Bege acetinado</span>
           </button>
         </div>
       </div>
 
       <div class="space-y-2">
-        <div class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Iluminação da Casa</div>
+        <div class="text-xs font-semibold text-[#1C1917]">Iluminação da casa</div>
         <div class="grid grid-cols-3 gap-1.5">
-          <button class="light-btn pill-btn active py-2 px-2 rounded-xl border border-white/10 bg-white/5 text-[11px] font-medium cursor-pointer" data-light="day">Dia Claro</button>
-          <button class="light-btn pill-btn py-2 px-2 rounded-xl border border-white/10 bg-white/5 text-[11px] font-medium cursor-pointer" data-light="warm">Tarde Quente</button>
-          <button class="light-btn pill-btn py-2 px-2 rounded-xl border border-white/10 bg-white/5 text-[11px] font-medium cursor-pointer" data-light="cozy">Noite LED</button>
+          <button type="button" class="light-btn ui-btn active !py-2" data-light="day">Dia Claro</button>
+          <button type="button" class="light-btn ui-btn !py-2" data-light="warm">Tarde Quente</button>
+          <button type="button" class="light-btn ui-btn !py-2" data-light="cozy">Noite LED</button>
         </div>
       </div>
 
       <div class="space-y-2">
-        <div class="text-[11px] font-semibold text-slate-300 uppercase tracking-wider">Porta do Banheiro (Opcional)</div>
-        <button id="btn-bath-door" class="pill-btn w-full py-2 px-3 rounded-xl border border-white/10 bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 flex items-center justify-between cursor-pointer transition">
-          <span>Instalar Porta Branca</span>
-          <span id="btn-bath-door-status" class="px-2 py-0.5 rounded-md bg-slate-800 text-[10px] text-slate-400">Vão Aberto</span>
+        <div class="text-xs font-semibold text-[#1C1917]">Porta do banheiro</div>
+        <button id="btn-bath-door" type="button" class="ui-btn w-full !justify-between !py-2.5 !px-3">
+          <span>Instalar porta branca</span>
+          <span id="btn-bath-door-status" class="px-2 py-0.5 rounded bg-white border border-[#DDD6CA] text-[11px] text-[#57534E]">Vão Aberto</span>
         </button>
       </div>
 
-      <div class="p-3 rounded-xl bg-sky-500/10 border border-sky-400/20 text-[11px] text-sky-100/90 space-y-1">
-        <div class="font-semibold text-sky-300">Medidas Estimadas</div>
-        <div><b>Quarto:</b> 3,10 m × 3,50 m (h = 2,60 m)</div>
-        <div><b>Cozinha:</b> 2,85 m × 3,60 m (h = 2,65 m, -30 cm)</div>
-        <div><b>Banheiro:</b> 1,08 m × 2,38 m (h = 2,35 m, +12 cm)</div>
+      <div class="p-3 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA] text-[11px] text-[#1C1917] space-y-1 tabular-nums">
+        <div class="font-semibold mb-1">Medidas dos cômodos</div>
+        <div><strong>Quarto:</strong> 3,10 m × 3,50 m (altura 2,60 m)</div>
+        <div><strong>Cozinha:</strong> 2,85 m × 3,60 m (altura 2,65 m, piso -30 cm)</div>
+        <div><strong>Banheiro:</strong> 1,08 m × 2,38 m (altura 2,35 m, piso +12 cm)</div>
       </div>
     </section>
 
+    <!-- ABA NA CENA -->
     <section id="tab-scene" class="tab-panel hidden flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div class="px-3 py-2 border-b border-white/10 flex items-center justify-between text-[11px] text-slate-300 shrink-0">
-        <span>Objetos posicionados</span>
-        <span id="scene-count" class="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 font-semibold">0</span>
+      <div class="px-3 py-2.5 border-b border-[#DDD6CA] flex items-center justify-between text-xs text-[#57534E] shrink-0">
+        <span class="font-medium text-[#1C1917]">Objetos posicionados</span>
+        <span id="scene-count" class="px-2 py-0.5 rounded bg-[#F6EBE5] border border-[#E6C9BC] text-[#8F3F20] font-semibold tabular-nums">0</span>
       </div>
       <div id="scene-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-2.5 space-y-1.5" style="touch-action: pan-y;"></div>
     </section>
   </aside>
 
-  <div id="inspector" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 glass rounded-2xl px-4 py-3 w-[680px] max-w-[calc(100vw-24px)] space-y-2.5">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2">
-      <div class="flex items-center gap-2">
-        <span id="insp-name" class="text-xs sm:text-sm font-bold text-white">Móvel</span>
-        <span id="insp-badge" class="px-2 py-0.5 rounded-md bg-sky-500/20 border border-sky-400/35 text-[10px] font-semibold text-sky-200">Chão</span>
+  <!-- Drawer Direito: Arquiteta IA (Solido #FAF8F4) -->
+  <aside id="ai-drawer" class="hidden fixed top-[4.5rem] right-3 bottom-3 w-[340px] max-w-[calc(100vw-24px)] z-30 paper-panel flex-col overflow-hidden">
+    <div class="px-3.5 py-2.5 border-b border-[#DDD6CA] bg-[#F1EDE5] flex items-center justify-between gap-2 shrink-0">
+      <div class="min-w-0">
+        <h2 class="font-editorial text-lg font-semibold text-[#1C1917] leading-tight">Arquiteta IA</h2>
+        <div class="text-[11px] text-[#57534E] truncate">Modelo: <span id="ai-model-label" class="font-medium text-[#1C1917]">gemini-helium</span></div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button id="insp-rot-m90" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-medium cursor-pointer">-90°</button>
-        <button id="insp-rot-m15" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-medium cursor-pointer">-15°</button>
-        <button id="insp-rot-p15" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-medium cursor-pointer">+15°</button>
-        <button id="insp-rot-p90" class="px-2 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-[11px] font-medium cursor-pointer">+90°</button>
-        <button id="insp-dup" class="px-2.5 py-1 rounded-lg bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/40 text-[11px] font-semibold text-sky-100 cursor-pointer">Duplicar</button>
-        <button id="insp-del" class="px-2.5 py-1 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/40 text-[11px] font-semibold text-rose-200 cursor-pointer">Excluir</button>
-        <button id="insp-close" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-300 flex items-center justify-center cursor-pointer" title="Desselecionar (Esc)">✕</button>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="btn-ai-settings" type="button" class="ui-btn !bg-white !text-[11px]" title="Configurações da IA">Configurar</button>
+        <button id="btn-ai-close" type="button" class="ui-btn !bg-white !p-1.5" aria-label="Fechar Arquiteta IA" title="Fechar (Esc)">✕</button>
+      </div>
+    </div>
+
+    <!-- Atalhos rapidos de 1 clique -->
+    <div class="px-3 py-2 border-b border-[#DDD6CA] flex flex-wrap gap-1.5 shrink-0">
+      <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Deixar o quarto mais aconchegante com luz quente, tapete e planta">Deixar mais aconchegante</button>
+      <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Organizar um cantinho de estudo com escrivaninha e cadeira no quarto">Cantinho de estudo</button>
+      <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Testar luz noite LED na casa toda">Testar luz noite LED</button>
+      <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Criar uma penteadeira de canto rosa para o quarto e colocar agora">Criar penteadeira rosa</button>
+    </div>
+
+    <!-- Historico de mensagens -->
+    <div id="ai-messages" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3 flex flex-col gap-2.5" style="touch-action: pan-y;">
+      <div class="ai-msg-assistant px-3 py-2 text-xs leading-relaxed mr-4 self-start">
+        Conte o que deseja mudar ou criar. Posso posicionar móveis, pintar paredes, ajustar a iluminação ou criar novos itens sob medida para o seu catálogo.
+      </div>
+    </div>
+
+    <!-- Composer e fallback manual -->
+    <div class="p-3 border-t border-[#DDD6CA] bg-[#F1EDE5] space-y-2 shrink-0">
+      <div class="flex gap-2 items-end">
+        <textarea id="ai-input" rows="2" placeholder="Ex.: Pinte a parede leste de areia quente e adicione uma planta" aria-label="Mensagem para a Arquiteta IA"
+          class="ui-input px-2.5 py-2 resize-none flex-1"></textarea>
+        <button id="ai-send" type="button" class="ui-btn ui-btn-primary !py-2.5 !px-3.5 shrink-0">Enviar</button>
+      </div>
+
+      <div class="flex items-center justify-between gap-1.5 pt-0.5">
+        <button id="btn-ai-copy-prompt" type="button" class="ui-btn !bg-white !text-[11px] !py-1.5 flex-1">Copiar Prompt + Estado</button>
+        <button id="btn-ai-paste-toggle" type="button" class="ui-btn !bg-white !text-[11px] !py-1.5 flex-1">Colar Resposta JSON</button>
+      </div>
+
+      <div id="ai-paste-wrap" class="hidden space-y-1.5 pt-1">
+        <textarea id="ai-paste-json" rows="3" placeholder='Cole aqui o JSON {"reply":"...","actions":[...]}' aria-label="Colar resposta JSON"
+          class="ui-input px-2.5 py-1.5 resize-none font-mono text-[11px]"></textarea>
+        <button id="btn-ai-apply-json" type="button" class="ui-btn ui-btn-primary w-full !py-2">Aplicar JSON na Cena</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Overlay 1 de 2: Inspector Flutuante Inferior -->
+  <div id="inspector" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-30 float-overlay px-4 py-3 w-[680px] max-w-[calc(100vw-24px)] space-y-2.5">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD6CA] pb-2">
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="insp-name" class="text-xs sm:text-sm font-semibold text-[#1C1917] truncate">Móvel</span>
+        <span id="insp-badge" class="px-2 py-0.5 rounded bg-[#F6EBE5] border border-[#E6C9BC] text-[11px] font-semibold text-[#8F3F20] shrink-0">Chão</span>
+      </div>
+      <div class="flex items-center gap-1 flex-wrap">
+        <button id="insp-rot-m90" type="button" class="ui-btn !px-2 !py-1 tabular-nums">-90°</button>
+        <button id="insp-rot-m15" type="button" class="ui-btn !px-2 !py-1 tabular-nums">-15°</button>
+        <button id="insp-rot-p15" type="button" class="ui-btn !px-2 !py-1 tabular-nums">+15°</button>
+        <button id="insp-rot-p90" type="button" class="ui-btn !px-2 !py-1 tabular-nums">+90°</button>
+        <button id="insp-dup" type="button" class="ui-btn !px-2.5 !py-1">Duplicar</button>
+        <button id="insp-del" type="button" class="ui-btn ui-btn-danger !px-2.5 !py-1">Excluir</button>
+        <button id="insp-close" type="button" class="ui-btn !p-1.5" aria-label="Desselecionar" title="Desselecionar (Esc)">✕</button>
       </div>
     </div>
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center text-[11px]">
       <label class="flex items-center gap-2">
-        <span class="text-slate-400 w-10">Giro</span>
+        <span class="text-[#57534E] font-medium w-11">Giro</span>
         <input id="insp-rot" type="range" min="0" max="359" step="1" class="flex-1" />
-        <span id="insp-rot-val" class="w-9 text-right font-mono text-sky-200">0°</span>
+        <span id="insp-rot-val" class="w-10 text-right font-semibold text-[#1C1917] tabular-nums">0°</span>
       </label>
       <label class="flex items-center gap-2">
-        <span class="text-slate-400 w-10">Altura</span>
+        <span class="text-[#57534E] font-medium w-11">Altura</span>
         <input id="insp-y" type="range" min="-0.30" max="2.50" step="0.02" class="flex-1" />
-        <span id="insp-y-val" class="w-11 text-right font-mono text-sky-200">0.00m</span>
+        <span id="insp-y-val" class="w-12 text-right font-semibold text-[#1C1917] tabular-nums">0.00m</span>
       </label>
       <label class="flex items-center gap-2">
-        <span class="text-slate-400 w-10">Escala</span>
+        <span class="text-[#57534E] font-medium w-11">Escala</span>
         <input id="insp-scale" type="range" min="75" max="135" step="1" class="flex-1" />
-        <span id="insp-scale-val" class="w-10 text-right font-mono text-sky-200">100%</span>
+        <span id="insp-scale-val" class="w-10 text-right font-semibold text-[#1C1917] tabular-nums">100%</span>
       </label>
     </div>
 
     <div class="flex items-center gap-2 flex-wrap pt-0.5">
-      <span class="text-[11px] text-slate-400">Cor:</span>
+      <span class="text-[11px] font-medium text-[#57534E]">Cor:</span>
       <div id="insp-colors" class="flex items-center gap-1.5 flex-wrap"></div>
     </div>
   </div>
 
-  <div id="hint-bar" class="fixed bottom-3 right-3 z-20 glass px-3 py-1.5 rounded-xl text-[11px] text-slate-300 pointer-events-none hidden md:block">
-    Clique em um móvel para mover/girar • Arraste a bolinha ciano para rotacionar • R gira • Del exclui
+  <!-- Dica discreta -->
+  <div id="hint-bar" class="fixed bottom-3 right-3 z-20 paper-panel px-3 py-1.5 text-[11px] text-[#57534E] pointer-events-none hidden md:block">
+    Clique em um móvel para mover ou girar. Tecla R gira, Del exclui.
   </div>
 
-  <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-xl bg-slate-900/95 border border-sky-400/40 text-xs font-medium text-sky-100 shadow-2xl pointer-events-none opacity-0 transition-opacity duration-300"></div>
+  <!-- Toast de feedback -->
+  <div id="toast" role="status" aria-live="polite" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-[8px] bg-[#1C1917] text-[#FAF8F4] text-xs font-medium shadow-lg pointer-events-none opacity-0 transition-opacity duration-200"></div>
 
+  <!-- Modo Primeira Pessoa (1,60 m) -->
   <div id="fp-hud" class="hidden fixed inset-0 z-40 pointer-events-none">
-    <div id="fp-reticle" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-white/60 bg-sky-300/40 shadow pointer-events-none opacity-60"></div>
+    <div id="fp-reticle" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-[#1C1917]/60 bg-[#FAF8F4]/70 pointer-events-none"></div>
 
+    <!-- Overlay 2 de 2: Barra superior do modo caminhada -->
     <div class="fixed top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-      <div class="glass rounded-2xl px-3 py-2 flex items-center gap-2.5 pointer-events-auto">
-        <div class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></div>
+      <div class="float-overlay px-3 py-2 flex items-center gap-2.5 pointer-events-auto">
         <div class="leading-tight">
           <div class="flex items-center gap-2">
-            <span id="fp-room-name" class="text-xs sm:text-sm font-bold text-white">Quarto</span>
-            <span id="fp-floor-elev" class="px-1.5 py-0.5 rounded bg-white/10 text-[10px] font-mono text-sky-300">Piso 0 cm</span>
+            <span id="fp-room-name" class="text-xs sm:text-sm font-semibold text-[#1C1917]">Quarto</span>
+            <span id="fp-floor-elev" class="px-1.5 py-0.5 rounded bg-[#F1EDE5] border border-[#DDD6CA] text-[11px] font-medium text-[#57534E] tabular-nums">Piso 0 cm</span>
           </div>
-          <div id="fp-eye-info" class="text-[10px] text-slate-300">Altura 1,60 m • Olhos 1,48 m</div>
+          <div id="fp-eye-info" class="text-[11px] text-[#57534E] tabular-nums">Altura 1,60 m, olhos 1,48 m</div>
         </div>
       </div>
 
-      <div class="glass rounded-2xl p-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-        <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-xl bg-slate-900/70 border border-white/10">
-          <button id="fp-h-minus" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-xs font-bold text-slate-200 cursor-pointer" title="Diminuir altura (-5 cm)">−</button>
-          <span id="fp-h-val" class="text-[11px] font-mono font-semibold text-emerald-300 px-1 min-w-[44px] text-center">1,60m</span>
-          <button id="fp-h-plus" class="w-6 h-6 rounded-lg bg-white/5 hover:bg-white/15 text-xs font-bold text-slate-200 cursor-pointer" title="Aumentar altura (+5 cm)">+</button>
+      <div class="float-overlay p-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
+        <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[#F1EDE5] border border-[#DDD6CA]">
+          <button id="fp-h-minus" type="button" class="ui-btn !bg-white !px-2 !py-1 font-bold" title="Diminuir altura (-5 cm)">−</button>
+          <span id="fp-h-val" class="text-[11px] font-semibold text-[#1C1917] px-1 min-w-[44px] text-center tabular-nums">1,60m</span>
+          <button id="fp-h-plus" type="button" class="ui-btn !bg-white !px-2 !py-1 font-bold" title="Aumentar altura (+5 cm)">+</button>
         </div>
 
-        <button id="fp-btn-crouch" class="pill-btn px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/15 text-[11px] font-medium text-slate-200 cursor-pointer" title="Agachar ou visão sentado (Tecla C)">Agachar (C)</button>
-        <button id="fp-btn-collide" class="pill-btn active px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/15 text-[11px] font-medium text-slate-200 cursor-pointer" title="Bloquear passagem por móveis sólidos">Colisão Móveis</button>
-        <button id="fp-btn-door" class="pill-btn px-2.5 py-1.5 rounded-xl border border-white/10 bg-white/5 hover:bg-white/15 text-[11px] font-medium text-slate-200 cursor-pointer" title="Abrir ou fechar portas (Tecla E)">Portas (E)</button>
-        <button id="fp-btn-lock" class="pill-btn hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-sky-400/35 bg-sky-500/15 hover:bg-sky-500/30 text-[11px] font-medium text-sky-200 cursor-pointer" title="Travar o cursor para olhar estilo jogo FPS">Mouse FPS</button>
-        <button id="fp-btn-exit" class="px-3 py-1.5 rounded-xl border border-rose-400/50 bg-rose-500/25 hover:bg-rose-500/40 text-[11px] font-bold text-rose-100 cursor-pointer transition" title="Voltar à câmera orbital (Esc)">Sair (Esc)</button>
+        <button id="fp-btn-crouch" type="button" class="ui-btn" title="Agachar ou visão sentado (tecla C)">Agachar (C)</button>
+        <button id="fp-btn-collide" type="button" class="ui-btn active" title="Bloquear passagem por móveis sólidos">Colisão móveis</button>
+        <button id="fp-btn-door" type="button" class="ui-btn" title="Abrir ou fechar portas (tecla E)">Portas (E)</button>
+        <button id="fp-btn-lock" type="button" class="ui-btn hidden sm:inline-flex" title="Travar o cursor para olhar estilo jogo">Mouse FPS</button>
+        <button id="fp-btn-exit" type="button" class="ui-btn ui-btn-danger" title="Voltar à câmera orbital (Esc)">Sair (Esc)</button>
       </div>
     </div>
 
     <div class="fixed bottom-4 left-4 flex items-end gap-3 pointer-events-none">
-      <div id="fp-joystick" class="relative w-28 h-28 rounded-full glass border border-sky-400/30 flex items-center justify-center pointer-events-auto cursor-grab active:cursor-grabbing shadow-2xl">
-        <div class="w-20 h-20 rounded-full border border-dashed border-white/15 pointer-events-none"></div>
-        <span class="absolute top-1.5 text-[9px] text-slate-400 font-bold pointer-events-none">▲</span>
-        <span class="absolute bottom-1.5 text-[9px] text-slate-400 font-bold pointer-events-none">▼</span>
-        <span class="absolute left-2 text-[9px] text-slate-400 font-bold pointer-events-none">◀</span>
-        <span class="absolute right-2 text-[9px] text-slate-400 font-bold pointer-events-none">▶</span>
-        <div id="fp-joy-knob" class="absolute w-11 h-11 rounded-full bg-gradient-to-br from-sky-400 to-cyan-500 border-2 border-white/70 shadow-lg shadow-sky-500/40 pointer-events-none"></div>
+      <div id="fp-joystick" class="relative w-28 h-28 rounded-full paper-panel !rounded-full flex items-center justify-center pointer-events-auto cursor-grab active:cursor-grabbing">
+        <div class="w-20 h-20 rounded-full border border-dashed border-[#B8AFA2] pointer-events-none"></div>
+        <span class="absolute top-1.5 text-[9px] text-[#57534E] font-bold pointer-events-none">▲</span>
+        <span class="absolute bottom-1.5 text-[9px] text-[#57534E] font-bold pointer-events-none">▼</span>
+        <span class="absolute left-2 text-[9px] text-[#57534E] font-bold pointer-events-none">◀</span>
+        <span class="absolute right-2 text-[9px] text-[#57534E] font-bold pointer-events-none">▶</span>
+        <div id="fp-joy-knob" class="absolute w-11 h-11 rounded-full bg-[#A94E2B] border-2 border-white shadow pointer-events-none"></div>
       </div>
 
-      <div class="hidden md:flex flex-col gap-1.5 glass rounded-2xl p-2.5 text-[10px] text-slate-300 pointer-events-none">
-        <div class="flex flex-col items-center gap-1">
-          <div id="fp-key-w" class="fp-key w-6 h-6 rounded-md border border-white/20 bg-white/5 flex items-center justify-center font-bold">W</div>
+      <div class="hidden md:flex flex-col gap-1.5 paper-panel p-2.5 text-[11px] text-[#57534E] pointer-events-none">
+        <div class="flex flex-col items-center gap-1 text-[#1C1917]">
+          <div id="fp-key-w" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">W</div>
           <div class="flex gap-1">
-            <div id="fp-key-a" class="fp-key w-6 h-6 rounded-md border border-white/20 bg-white/5 flex items-center justify-center font-bold">A</div>
-            <div id="fp-key-s" class="fp-key w-6 h-6 rounded-md border border-white/20 bg-white/5 flex items-center justify-center font-bold">S</div>
-            <div id="fp-key-d" class="fp-key w-6 h-6 rounded-md border border-white/20 bg-white/5 flex items-center justify-center font-bold">D</div>
+            <div id="fp-key-a" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">A</div>
+            <div id="fp-key-s" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">S</div>
+            <div id="fp-key-d" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">D</div>
           </div>
         </div>
-        <div class="text-[9px] text-slate-400 text-center leading-tight pt-0.5 border-t border-white/10">
-          Arraste a tela p/ olhar<br/>Shift corre • C agacha
+        <div class="text-[10px] text-[#57534E] text-center leading-tight pt-1 border-t border-[#DDD6CA]">
+          Arraste para olhar<br/>Shift corre, C agacha
         </div>
       </div>
     </div>
 
-    <div class="fixed bottom-4 right-4 glass rounded-2xl p-2 flex flex-col items-center gap-1 pointer-events-auto shadow-2xl">
-      <div class="w-full flex items-center justify-between px-1 text-[9px] font-semibold text-slate-300 uppercase tracking-wider">
+    <div class="fixed bottom-4 right-4 paper-panel p-2 flex flex-col items-center gap-1 pointer-events-auto">
+      <div class="w-full flex items-center justify-between px-1 text-[10px] font-semibold text-[#1C1917]">
         <span>Planta</span>
-        <span class="text-sky-400 normal-case font-normal">Toque p/ ir</span>
+        <span class="text-[#9A4221] font-medium">Toque para ir</span>
       </div>
-      <canvas id="fp-minimap" width="128" height="204" class="rounded-xl bg-slate-950/90 border border-white/10 cursor-pointer w-[108px] h-[172px] sm:w-[128px] sm:h-[204px]"></canvas>
+      <canvas id="fp-minimap" width="128" height="204" class="rounded-[6px] bg-[#FAF8F4] border border-[#DDD6CA] cursor-pointer w-[108px] h-[172px] sm:w-[128px] sm:h-[204px]"></canvas>
     </div>
   </div>
 
-  <div id="preview-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-950/75 backdrop-blur-sm">
-    <div class="glass w-full max-w-md rounded-2xl overflow-hidden flex flex-col border border-white/15 shadow-2xl">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-white/10 bg-slate-900/60">
+  <!-- Modal Turntable 360° -->
+  <div id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50">
+    <div class="paper-panel w-full max-w-md overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[#DDD6CA] bg-[#F1EDE5]">
         <div>
-          <h3 id="pm-title" class="text-sm font-bold text-white">Pré-visualização 3D</h3>
-          <p id="pm-subtitle" class="text-[11px] text-slate-400">Dimensões • Encaixe</p>
+          <h3 id="pm-title" class="font-editorial text-lg font-semibold text-[#1C1917] leading-tight">Pré-visualização 3D</h3>
+          <p id="pm-subtitle" class="text-[11px] text-[#57534E] tabular-nums">Dimensões e encaixe</p>
         </div>
-        <button id="pm-close" class="w-8 h-8 rounded-xl bg-white/5 hover:bg-white/15 text-slate-300 hover:text-white flex items-center justify-center cursor-pointer transition">✕</button>
+        <button id="pm-close" type="button" class="ui-btn !bg-white !p-2" aria-label="Fechar pré-visualização">✕</button>
       </div>
 
-      <div class="relative w-full h-64 bg-gradient-to-b from-slate-900/90 to-slate-950 flex items-center justify-center overflow-hidden">
+      <div class="relative w-full h-64 bg-[#ECE7DF] flex items-center justify-center overflow-hidden border-b border-[#DDD6CA]">
         <canvas id="pm-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
-        <div class="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-lg bg-slate-900/80 border border-white/10 text-[10px] text-slate-300 pointer-events-none">
-          Arraste para girar 360° • Scroll para zoom
+        <div class="absolute bottom-2.5 left-3 px-2.5 py-1 rounded bg-[#FAF8F4] border border-[#DDD6CA] text-[11px] text-[#57534E] pointer-events-none">
+          Arraste para girar 360° ou use o scroll
         </div>
-        <button id="pm-autorotate" class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-400/40 text-[10px] font-semibold text-sky-200 cursor-pointer">
+        <button id="pm-autorotate" type="button" class="ui-btn active !bg-[#FAF8F4] absolute top-2.5 right-2.5 !text-[11px]">
           Auto-giro: ON
         </button>
       </div>
 
       <div class="p-4 space-y-3.5">
-        <div class="grid grid-cols-3 gap-2 text-center">
-          <div class="p-2 rounded-xl bg-white/5 border border-white/10">
-            <div class="text-[10px] text-slate-400">Largura × Prof.</div>
-            <div id="pm-dim-wp" class="text-xs font-semibold text-white mt-0.5">120 × 60 cm</div>
+        <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
+          <div class="p-2 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA]">
+            <div class="text-[11px] text-[#57534E]">Largura × Prof.</div>
+            <div id="pm-dim-wp" class="text-xs font-semibold text-[#1C1917] mt-0.5">120 × 60 cm</div>
           </div>
-          <div class="p-2 rounded-xl bg-white/5 border border-white/10">
-            <div class="text-[10px] text-slate-400">Altura</div>
-            <div id="pm-dim-h" class="text-xs font-semibold text-white mt-0.5">76 cm</div>
+          <div class="p-2 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA]">
+            <div class="text-[11px] text-[#57534E]">Altura</div>
+            <div id="pm-dim-h" class="text-xs font-semibold text-[#1C1917] mt-0.5">76 cm</div>
           </div>
-          <div class="p-2 rounded-xl bg-white/5 border border-white/10">
-            <div class="text-[10px] text-slate-400">Tipo de Apoio</div>
-            <div id="pm-mount" class="text-xs font-semibold text-sky-300 mt-0.5">Chão</div>
+          <div class="p-2 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA]">
+            <div class="text-[11px] text-[#57534E]">Apoio</div>
+            <div id="pm-mount" class="text-xs font-semibold text-[#9A4221] mt-0.5">Chão</div>
           </div>
         </div>
 
         <div>
-          <div class="text-[11px] font-medium text-slate-300 mb-1.5">Escolha a cor antes de adicionar:</div>
+          <div class="text-xs font-medium text-[#1C1917] mb-1.5">Escolha a cor antes de adicionar:</div>
           <div id="pm-colors" class="flex items-center gap-2 flex-wrap"></div>
         </div>
 
         <div class="flex gap-2 pt-1">
-          <button id="pm-cancel" class="flex-1 py-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-slate-300 cursor-pointer transition">Voltar</button>
-          <button id="pm-add" class="flex-[2] py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 text-xs font-bold shadow-lg shadow-sky-500/25 cursor-pointer transition">
-            + Colocar na Casa
-          </button>
+          <button id="pm-cancel" type="button" class="ui-btn flex-1 !py-2.5">Voltar</button>
+          <button id="pm-add" type="button" class="ui-btn ui-btn-primary flex-[2] !py-2.5">Colocar na casa</button>
         </div>
       </div>
     </div>
   </div>
 
-  <div id="error-box" class="hidden fixed inset-4 z-[60] glass rounded-2xl p-6 max-w-lg m-auto h-fit border border-rose-400/50 text-rose-100 space-y-2">
-    <div class="font-bold text-sm text-rose-300">Ops! Erro ao inicializar a cena 3D</div>
-    <p id="error-msg" class="text-xs text-slate-300 font-mono break-words"></p>
+  <!-- Modal Configuracoes da IA -->
+  <div id="ai-settings-modal" role="dialog" aria-modal="true" aria-labelledby="ai-settings-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50">
+    <div class="paper-panel w-full max-w-md overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[#DDD6CA] bg-[#F1EDE5]">
+        <h3 id="ai-settings-title" class="font-editorial text-lg font-semibold text-[#1C1917]">Configurações da IA</h3>
+        <button id="ai-settings-close" type="button" class="ui-btn !bg-white !p-2" aria-label="Fechar configurações">✕</button>
+      </div>
+      <div class="p-4 space-y-4 text-xs">
+        <div class="p-2.5 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA] text-[#57534E]" id="ai-key-status">
+          Verificando chave configurada.
+        </div>
+
+        <label class="block space-y-1">
+          <span class="font-semibold text-[#1C1917]">Chave Gemini personalizada (opcional)</span>
+          <input id="ai-key-input" type="password" placeholder="Deixe vazio para usar a chave padrão" class="ui-input px-3 py-2" autocomplete="off" />
+          <span class="block text-[11px] text-[#57534E]">Salva somente neste navegador em localStorage.</span>
+        </label>
+
+        <label class="block space-y-1">
+          <span class="font-semibold text-[#1C1917]">Modelo Gemini</span>
+          <select id="ai-model-select" class="ui-input px-3 py-2"></select>
+        </label>
+
+        <div class="flex flex-wrap gap-2 pt-1">
+          <button id="ai-settings-reset" type="button" class="ui-btn !py-2">Usar chave padrão</button>
+          <div class="flex-1"></div>
+          <button id="ai-settings-cancel" type="button" class="ui-btn !py-2">Cancelar</button>
+          <button id="ai-settings-save" type="button" class="ui-btn ui-btn-primary !py-2 !px-4">Salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Caixa de Erro Amigavel com Recuperacao (R-27) -->
+  <div id="error-box" role="alert" class="hidden fixed inset-4 z-[60] paper-panel p-6 max-w-lg m-auto h-fit border-[#DCA5A5] bg-[#FEF2F2] text-[#1C1917] space-y-3">
+    <div class="font-editorial text-lg font-semibold text-[#B91C1C]">Não foi possível abrir a cena 3D</div>
+    <p id="error-msg" class="text-xs text-[#57534E] font-mono break-words"></p>
+    <button type="button" id="btn-reload-scene" class="ui-btn ui-btn-primary" onclick="location.reload()">Recarregar cena</button>
   </div>
 
   <script type="module" src="./js/main.js"></script>
