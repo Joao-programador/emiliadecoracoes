@@ -501,9 +501,24 @@ export function createCozinha(THREE, options = {}) {
   const lambriTex = createLambriTexture();
   const stickerTex = createEnergyStickerTexture();
 
+  const mkWallMat = () => trackMat(new THREE.MeshStandardMaterial({
+    color: '#eceae4',
+    map: wallTex.map,
+    bumpMap: wallTex.bumpMap,
+    bumpScale: 0.006,
+    roughness: 0.9,
+    metalness: 0.0
+  }));
+  const wallMats = {
+    north: mkWallMat(),
+    south: mkWallMat(),
+    east:  mkWallMat(),
+    west:  mkWallMat()
+  };
+
   const MAT = {
     floor: trackMat(new THREE.MeshStandardMaterial({ map: floorTex.map, bumpMap: floorTex.bumpMap, bumpScale: 0.004, roughness: 0.36, metalness: 0.04 })),
-    wall: trackMat(new THREE.MeshStandardMaterial({ map: wallTex.map, bumpMap: wallTex.bumpMap, bumpScale: 0.006, roughness: 0.9, metalness: 0.0 })),
+    wall: wallMats.south,
     ceiling: trackMat(new THREE.MeshStandardMaterial({ map: pvcTex.map, bumpMap: pvcTex.bumpMap, bumpScale: 0.005, roughness: 0.44, metalness: 0.04 })),
     pvcTrim: trackMat(new THREE.MeshStandardMaterial({ color: 0xeef1f4, roughness: 0.42, metalness: 0.02 })),
     aluminum: trackMat(new THREE.MeshStandardMaterial({ color: 0xc2c8ce, roughness: 0.34, metalness: 0.72 })),
@@ -628,7 +643,7 @@ export function createCozinha(THREE, options = {}) {
     shape.lineTo(openR, openH); shape.lineTo(openR, 0); shape.lineTo(xR, 0);
     shape.lineTo(xR, DIM.height); shape.lineTo(xL, DIM.height); shape.closePath();
 
-    const mesh = new THREE.Mesh(trackGeo(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false })), MAT.wall);
+    const mesh = new THREE.Mesh(trackGeo(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false })), wallMats.south);
     mesh.position.set(0, 0, 0);
     group.add(mesh);
 
@@ -676,7 +691,7 @@ export function createCozinha(THREE, options = {}) {
     fixedBot.position.set(0, -innerH * 0.5 + 0.068, 0);
     const lever = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.005, 0.005, 0.52, 8)), MAT.aluminum);
     lever.position.set(w * 0.5 - 0.02, 0, 0.032);
-    const sill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w + 0.02, 0.02, wallT + 0.01)), MAT.wall);
+    const sill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(w + 0.02, 0.02, wallT + 0.01)), wallMats.north);
     sill.position.set(0, -h * 0.5 - 0.005, 0);
     g.add(fixedBot, lever, sill);
 
@@ -767,7 +782,7 @@ export function createCozinha(THREE, options = {}) {
     winHole.lineTo(winR, winT); winHole.lineTo(winR, winB); winHole.closePath();
     shape.holes.push(winHole);
 
-    const mesh = new THREE.Mesh(trackGeo(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false })), MAT.wall);
+    const mesh = new THREE.Mesh(trackGeo(new THREE.ExtrudeGeometry(shape, { depth: t, bevelEnabled: false })), wallMats.north);
     mesh.position.set(0, 0, DIM.minZ - t);
     group.add(mesh);
 
@@ -807,7 +822,7 @@ export function createCozinha(THREE, options = {}) {
     const t = DIM.wallThickness;
     const mesh = new THREE.Mesh(
       trackGeo(scaleBoxUVsToMeters(new THREE.BoxGeometry(t, DIM.height, DIM.depth), t, DIM.height, DIM.depth)),
-      MAT.wall
+      wallMats.west
     );
     mesh.position.set(DIM.minX - t * 0.5, DIM.height * 0.5, DIM.minZ * 0.5);
     group.add(mesh);
@@ -835,7 +850,7 @@ export function createCozinha(THREE, options = {}) {
     const t = DIM.wallThickness;
     const mesh = new THREE.Mesh(
       trackGeo(scaleBoxUVsToMeters(new THREE.BoxGeometry(t, DIM.height, DIM.depth), t, DIM.height, DIM.depth)),
-      MAT.wall
+      wallMats.east
     );
     mesh.position.set(DIM.maxX + t * 0.5, DIM.height * 0.5, DIM.minZ * 0.5);
     group.add(mesh);
@@ -1195,6 +1210,7 @@ export function createCozinha(THREE, options = {}) {
   return {
     root,
     shell,
+    wallMats,
     lightsGroup,
     mainLight,
     sinkFill,

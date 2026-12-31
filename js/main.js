@@ -60,7 +60,7 @@ function markShadowsDirty() {
 }
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color('#ECE7DF');
+scene.background = new THREE.Color('#FAF0EE');
 applyStudioEnvironment(renderer, scene, 0.72);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 60);
@@ -186,22 +186,26 @@ let doorOpen = true;
 let doorTargetAngle = Math.PI * 0.52;
 let nextItemUid = 1;
 const undoStack = [];
+const redoStack = [];
 
 const roomState = {
-  wallColors: { north: '#eceae4', south: '#eceae4', east: '#eceae4', west: '#eceae4' },
+  wallColors: {
+    north: '#eceae4', south: '#eceae4', east: '#eceae4', west: '#eceae4',
+    cz_north: '#eceae4', cz_south: '#eceae4', cz_east: '#eceae4', cz_west: '#eceae4'
+  },
   floorStyle: 'mosaic',
   lightPreset: 'day',
   bathDoorEnabled: false
 };
 
-// Gizmo Visual
+// Gizmo Visual (Rosé Pastel: --primary-deep / --primary)
 const gizmoGroup = new THREE.Group();
 gizmoGroup.visible = false;
 scene.add(gizmoGroup);
 
 const gizmoRing = new THREE.Mesh(
   new THREE.RingGeometry(0.42, 0.47, 48),
-  new THREE.MeshBasicMaterial({ color: '#A94E2B', side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthTest: false })
+  new THREE.MeshBasicMaterial({ color: '#B85C73', side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthTest: false })
 );
 gizmoRing.rotation.x = -Math.PI / 2;
 gizmoRing.renderOrder = 10;
@@ -209,7 +213,7 @@ gizmoGroup.add(gizmoRing);
 
 const gizmoStem = new THREE.Mesh(
   new THREE.BoxGeometry(0.02, 0.012, 0.34),
-  new THREE.MeshBasicMaterial({ color: '#A94E2B', depthTest: false })
+  new THREE.MeshBasicMaterial({ color: '#B85C73', depthTest: false })
 );
 gizmoStem.position.set(0, 0.01, 0.58);
 gizmoStem.renderOrder = 10;
@@ -217,7 +221,7 @@ gizmoGroup.add(gizmoStem);
 
 const gizmoHandle = new THREE.Mesh(
   new THREE.SphereGeometry(0.075, 16, 16),
-  new THREE.MeshBasicMaterial({ color: '#C4623B', depthTest: false })
+  new THREE.MeshBasicMaterial({ color: '#D98E9E', depthTest: false })
 );
 gizmoHandle.position.set(0, 0.04, 0.78);
 gizmoHandle.userData.isRotHandle = true;
@@ -325,9 +329,60 @@ function getSnapshot() {
   };
 }
 
+function syncUndoRedoButtons() {
+  const u1 = document.getElementById('btn-undo');
+  const u2 = document.getElementById('fp-btn-undo');
+  const r1 = document.getElementById('btn-redo');
+  const r2 = document.getElementById('fp-btn-redo');
+  if (u1) u1.disabled = undoStack.length === 0;
+  if (u2) u2.disabled = undoStack.length === 0;
+  if (r1) r1.disabled = redoStack.length === 0;
+  if (r2) r2.disabled = redoStack.length === 0;
+}
+
 function pushUndo() {
   undoStack.push(getSnapshot());
   if (undoStack.length > 35) undoStack.shift();
+  redoStack.length = 0;
+  syncUndoRedoButtons();
+}
+
+function performUndo() {
+  if (undoStack.length === 0) {
+    showToast('Nada para desfazer');
+    return;
+  }
+  redoStack.push(getSnapshot());
+  restoreFromSnapshot(undoStack.pop());
+  syncUndoRedoButtons();
+  showToast('Última ação desfeita');
+}
+
+function performRedo() {
+  if (redoStack.length === 0) {
+    showToast('Nada para refazer');
+    return;
+  }
+  undoStack.push(getSnapshot());
+  restoreFromSnapshot(redoStack.pop());
+  syncUndoRedoButtons();
+  showToast('Ação refeita');
+}
+
+function applyAllWallColorsFromState() {
+  ['north', 'south', 'east', 'west'].forEach(k => {
+    const col = roomState.wallColors[k] || '#eceae4';
+    roomState.wallColors[k] = col;
+    if (wallMats[k]) wallMats[k].color.set(col);
+  });
+  if (cozinhaApi.wallMats) {
+    ['north', 'south', 'east', 'west'].forEach(k => {
+      const stateKey = 'cz_' + k;
+      const col = roomState.wallColors[stateKey] || '#eceae4';
+      roomState.wallColors[stateKey] = col;
+      if (cozinhaApi.wallMats[k]) cozinhaApi.wallMats[k].color.set(col);
+    });
+  }
 }
 
 function restoreFromSnapshot(snap) {
@@ -340,7 +395,7 @@ function restoreFromSnapshot(snap) {
 
   if (snap.roomState) {
     Object.assign(roomState.wallColors, snap.roomState.wallColors || {});
-    Object.keys(wallMats).forEach(k => wallMats[k].color.set(roomState.wallColors[k]));
+    applyAllWallColorsFromState();
     applyFloorStyle(snap.roomState.floorStyle || 'mosaic', false);
     applyLightPreset(snap.roomState.lightPreset || 'day', false);
     applyBathDoorEnabled(Boolean(snap.roomState.bathDoorEnabled), false);
@@ -392,7 +447,10 @@ function loadOriginalRoom(recordUndo = true) {
 
   restoreFromSnapshot({
     roomState: {
-      wallColors: { north: '#eceae4', south: '#eceae4', east: '#eceae4', west: '#eceae4' },
+      wallColors: {
+        north: '#eceae4', south: '#eceae4', east: '#eceae4', west: '#eceae4',
+        cz_north: '#eceae4', cz_south: '#eceae4', cz_east: '#eceae4', cz_west: '#eceae4'
+      },
       floorStyle: 'mosaic',
       lightPreset: 'day',
       bathDoorEnabled: false
@@ -995,7 +1053,7 @@ function syncInspector() {
     const b = document.createElement('button');
     b.type = 'button';
     b.setAttribute('aria-label', `Cor ${hex}`);
-    b.className = 'swatch w-5 h-5 rounded-full border border-[#7A736A] cursor-pointer transition' + (it.color.toLowerCase() === hex.toLowerCase() ? ' active' : '');
+    b.className = 'swatch w-5 h-5 cursor-pointer' + (it.color.toLowerCase() === hex.toLowerCase() ? ' active' : '');
     b.style.background = hex;
     b.onclick = () => {
       pushUndo();
@@ -1429,8 +1487,8 @@ function renderInventory(_ignored = null, queryOverride = null, mountOverride = 
   if (filtered.length === 0) {
     grid.innerHTML = `
       <div class="col-span-2 py-8 px-3 text-center space-y-2.5">
-        <div class="text-xs text-[#57534E]">Nenhum item encontrado com esse filtro.</div>
-        <button id="btn-clear-filters" type="button" class="ui-btn !bg-white !text-xs">Limpar filtros</button>
+        <div class="text-xs text-muted">Nenhum item encontrado com esse filtro.</div>
+        <button id="btn-clear-filters" type="button" class="ui-btn !text-xs">Limpar filtros</button>
       </div>
     `;
     document.getElementById('btn-clear-filters')?.addEventListener('click', clearInventoryFilters);
@@ -1439,30 +1497,31 @@ function renderInventory(_ignored = null, queryOverride = null, mountOverride = 
 
   filtered.forEach(c => {
     const card = document.createElement('div');
-    card.className = 'inv-card min-h-[164px] flex flex-col overflow-hidden group cursor-pointer';
+    card.className = 'inv-card min-h-[172px] flex flex-col overflow-hidden group cursor-pointer';
     const mountLabel = MOUNT_LABELS[c.placement] || 'Chão';
+    const mountClass = c.placement === 'tabletop' ? 'badge-mount-tabletop' : 'badge-mount';
     const customBadge = c.isCustom
-      ? `<span class="px-1.5 py-0.5 rounded bg-[#F6EBE5] text-[9px] font-semibold text-[#8F3F20] border border-[#E6C9BC]">IA / Custom</span>`
+      ? `<span class="px-1.5 py-0.5 text-[9px] font-semibold badge-custom">IA / Custom</span>`
       : '';
     const surfaceBadge = c.isSurface && (c.id.startsWith('shf_') || c.id === 'wall_shelf' || c.id.includes('shelf'))
-      ? `<span class="px-1.5 py-0.5 rounded bg-[#EEF3EE] text-[9px] font-semibold text-[#2E5A36] border border-[#C6DEC9]">Empilhável</span>`
+      ? `<span class="px-1.5 py-0.5 text-[9px] font-semibold badge-surface">Empilhável</span>`
       : '';
     const customDelBtn = c.isCustom
-      ? `<button type="button" class="btn-del-custom w-6 h-6 rounded-[6px] bg-[#FEF2F2] hover:bg-[#B91C1C] text-[#B91C1C] hover:text-white border border-[#DCA5A5] flex items-center justify-center transition cursor-pointer" title="Excluir item customizado" aria-label="Excluir ${c.name}">✕</button>`
+      ? `<button type="button" class="btn-del-custom w-6 h-6 inv-icon-btn-danger flex items-center justify-center cursor-pointer" title="Excluir item customizado" aria-label="Excluir ${c.name}">✕</button>`
       : '';
 
     card.innerHTML = `
-      <div class="relative h-24 w-full shrink-0 thumb-placeholder flex items-center justify-center p-1.5 overflow-hidden border-b border-[#EFEAE0]">
+      <div class="relative h-24 shrink-0 thumb-stage thumb-placeholder flex items-center justify-center p-2 overflow-hidden">
         <img alt="${c.name}" class="thumb-img w-full h-full object-contain group-hover:scale-105 transition-transform duration-200 pointer-events-none" />
-        <div class="absolute top-1.5 left-1.5 flex flex-col gap-1 items-start">
-          <span class="px-1.5 py-0.5 rounded bg-[#FAF8F4]/95 text-[9px] font-semibold text-[#1C1917] border border-[#DDD6CA]">
+        <div class="absolute top-2 left-2 flex flex-col gap-1 items-start">
+          <span class="px-1.5 py-0.5 text-[9px] font-semibold ${mountClass}">
             ${mountLabel}
           </span>
           ${customBadge}${surfaceBadge}
         </div>
-        <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
+        <div class="absolute top-2 right-2 flex items-center gap-1">
           ${customDelBtn}
-          <button type="button" class="btn-3d-view w-6 h-6 rounded-[6px] bg-[#FAF8F4]/95 hover:bg-[#A94E2B] text-[#1C1917] hover:text-white border border-[#DDD6CA] flex items-center justify-center transition cursor-pointer" title="Inspecionar em 3D (360°)" aria-label="Inspecionar ${c.name} em 3D">
+          <button type="button" class="btn-3d-view w-6 h-6 inv-icon-btn flex items-center justify-center cursor-pointer" title="Inspecionar em 3D (360°)" aria-label="Inspecionar ${c.name} em 3D">
             <svg class="w-3.5 h-3.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
@@ -1470,11 +1529,11 @@ function renderInventory(_ignored = null, queryOverride = null, mountOverride = 
           </button>
         </div>
       </div>
-      <div class="p-2 flex-1 flex flex-col justify-between gap-1 bg-white">
-        <div class="text-[11px] font-semibold text-[#1C1917] leading-tight line-clamp-2">${c.name}</div>
-        <div class="flex items-center justify-between text-[10px] text-[#57534E] tabular-nums">
+      <div class="p-2.5 flex-1 flex flex-col justify-between gap-1 bg-surface">
+        <div class="text-[11px] font-semibold text-ink leading-tight line-clamp-2">${c.name}</div>
+        <div class="flex items-center justify-between text-[10px] text-muted tabular-nums">
           <span>${c.dims}</span>
-          <span class="text-[#9A4221] font-semibold group-hover:translate-x-0.5 transition-transform">+ Colocar</span>
+          <span class="text-accent font-semibold group-hover:translate-x-0.5 transition-transform">+ Colocar</span>
         </div>
       </div>
     `;
@@ -1644,19 +1703,19 @@ function refreshSceneList() {
   document.getElementById('scene-count').textContent = visible.length;
   list.innerHTML = '';
   if (visible.length === 0) {
-    list.innerHTML = `<div class="py-8 px-3 text-center text-xs text-[#57534E]">Nenhum objeto neste filtro. Escolha um item no Catálogo para começar.</div>`;
+    list.innerHTML = `<div class="py-8 px-3 text-center text-xs text-muted">Nenhum objeto neste filtro. Escolha um item no Catálogo para começar.</div>`;
     return;
   }
   visible.forEach(it => {
     const active = selectedItem && selectedItem.uid === it.uid;
     const row = document.createElement('div');
-    row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] border text-xs cursor-pointer transition ${active ? 'bg-[#F6EBE5] border-[#A94E2B] text-[#1C1917] font-semibold' : 'bg-white border-[#DDD6CA] text-[#1C1917] hover:bg-[#F1EDE5]'}`;
+    row.className = `scene-row flex items-center justify-between gap-2 px-3 py-2 text-xs cursor-pointer ${active ? 'active' : ''}`;
     row.innerHTML = `
       <div class="flex items-center gap-2 min-w-0">
-        <span class="w-3 h-3 rounded-full border border-[#7A736A] shrink-0" style="background:${it.color}"></span>
+        <span class="w-3 h-3 rounded-full border border-rose-strong shrink-0" style="background:${it.color}"></span>
         <span class="truncate">${it.name}</span>
       </div>
-      <button type="button" class="del-row text-[#57534E] hover:text-[#B91C1C] px-1.5 py-0.5 rounded cursor-pointer" title="Remover" aria-label="Remover ${it.name}">✕</button>
+      <button type="button" class="del-row text-muted hover:text-error px-1.5 py-0.5 rounded-full cursor-pointer" title="Remover" aria-label="Remover ${it.name}">✕</button>
     `;
     row.onclick = (e) => {
       if (e.target.closest('.del-row')) {
@@ -1677,7 +1736,7 @@ const wallSwatchBox = document.getElementById('wall-swatches');
 WALL_COLORS.forEach(wc => {
   const b = document.createElement('button');
   b.type = 'button';
-  b.className = 'swatch w-7 h-7 rounded-full border border-[#7A736A] cursor-pointer transition';
+  b.className = 'swatch w-7 h-7 cursor-pointer';
   b.style.background = wc.hex;
   b.title = wc.name;
   b.onclick = () => {
@@ -1688,6 +1747,19 @@ WALL_COLORS.forEach(wc => {
         roomState.wallColors[k] = wc.hex;
         wallMats[k].color.set(wc.hex);
       });
+    } else if (target === 'cz_all') {
+      if (cozinhaApi.wallMats) {
+        Object.keys(cozinhaApi.wallMats).forEach(k => {
+          roomState.wallColors['cz_' + k] = wc.hex;
+          cozinhaApi.wallMats[k].color.set(wc.hex);
+        });
+      }
+    } else if (target.startsWith('cz_')) {
+      const k = target.slice(3);
+      if (cozinhaApi.wallMats && cozinhaApi.wallMats[k]) {
+        roomState.wallColors[target] = wc.hex;
+        cozinhaApi.wallMats[k].color.set(wc.hex);
+      }
     } else {
       roomState.wallColors[target] = wc.hex;
       wallMats[target].color.set(wc.hex);
@@ -1714,7 +1786,7 @@ function applyLightPreset(preset, recordUndo = true) {
   if (recordUndo) pushUndo();
   roomState.lightPreset = preset;
   if (preset === 'day') {
-    scene.background.set('#ECE7DF');
+    scene.background.set('#FAF0EE');
     ambLight.intensity = 0.55; ambLight.color.set('#f1f5f9');
     ceilingPoint.intensity = 3.4; ceilingPoint.color.set('#f8fbff');
     doorFill.intensity = 0.88; doorFill.color.set('#fff6ea');
@@ -1729,7 +1801,7 @@ function applyLightPreset(preset, recordUndo = true) {
     quintalApi.ceilingLight.intensity = 1.4; quintalApi.ceilingLight.color.set('#f4f7fc');
     quintalApi.hemiLight.intensity = 0.65;
   } else if (preset === 'warm') {
-    scene.background.set('#E5DCCB');
+    scene.background.set('#F3E4DF');
     ambLight.intensity = 0.42; ambLight.color.set('#fde68a');
     ceilingPoint.intensity = 2.6; ceilingPoint.color.set('#ffdfb8');
     doorFill.intensity = 0.65; doorFill.color.set('#fdba74');
@@ -1744,7 +1816,7 @@ function applyLightPreset(preset, recordUndo = true) {
     quintalApi.ceilingLight.intensity = 1.1; quintalApi.ceilingLight.color.set('#ffdfb8');
     quintalApi.hemiLight.intensity = 0.45;
   } else {
-    scene.background.set('#1B2230');
+    scene.background.set('#1C1A17');
     ambLight.intensity = 0.16; ambLight.color.set('#64748b');
     ceilingPoint.intensity = 0.45; ceilingPoint.color.set('#ffd29d');
     doorFill.intensity = 0.16; doorFill.color.set('#64748b');
@@ -1930,14 +2002,10 @@ document.getElementById('btn-clean').onclick = () => {
   clutter.forEach(c => removeSceneItem(c, false));
   showToast('Mochilas e caixa organizadora removidas');
 };
-document.getElementById('btn-undo').onclick = () => {
-  if (undoStack.length === 0) {
-    showToast('Nada para desfazer');
-    return;
-  }
-  restoreFromSnapshot(undoStack.pop());
-  showToast('Última ação desfeita');
-};
+document.getElementById('btn-undo').onclick = () => performUndo();
+document.getElementById('btn-redo')?.addEventListener('click', () => performRedo());
+document.getElementById('fp-btn-undo')?.addEventListener('click', () => performUndo());
+document.getElementById('fp-btn-redo')?.addEventListener('click', () => performRedo());
 document.getElementById('btn-save').onclick = () => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getSnapshot()));
@@ -2012,7 +2080,7 @@ const fpMode = createFpMode({
 });
 
 const aiArchitect = createAiArchitect({
-  THREE, CZ_WORLD, BN_WORLD, QT_WORLD, roomState, wallMats, controls,
+  THREE, CZ_WORLD, BN_WORLD, QT_WORLD, roomState, wallMats, czWallMats: cozinhaApi.wallMats, controls,
   getSceneItems: () => sceneItems,
   pushUndo,
   createSceneItem,
@@ -2089,6 +2157,18 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
   const k = e.key.toLowerCase();
+  // Desfazer e refazer funcionam tanto no modo orbital quanto no modo andar
+  if ((e.ctrlKey || e.metaKey) && k === 'z') {
+    e.preventDefault();
+    if (e.shiftKey) performRedo();
+    else performUndo();
+    return;
+  }
+  if ((e.ctrlKey || e.metaKey) && k === 'y') {
+    e.preventDefault();
+    performRedo();
+    return;
+  }
   if (selectedItem && (k === 'g' || k === 'r' || k === 'q' || k === 'delete' || k === 'backspace')) {
     if (k === 'g') {
       if (carryingItem && carryingItem.uid === selectedItem.uid) stopCarry(true);
@@ -2101,11 +2181,6 @@ window.addEventListener('keydown', (e) => {
   }
   if (fpMode.active) {
     fpMode.handleKeyDown(e);
-    return;
-  }
-  if ((e.ctrlKey || e.metaKey) && k === 'z') {
-    e.preventDefault();
-    document.getElementById('btn-undo').click();
     return;
   }
   if (k === 'v') {
@@ -2309,6 +2384,7 @@ function bootStudio() {
     }
 
     renderInventory();
+    syncUndoRedoButtons();
     markShadowsDirty();
     animate();
     // Busca estado mais recente no GitHub sem bloquear o boot

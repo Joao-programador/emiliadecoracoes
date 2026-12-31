@@ -3,13 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Emília Decorações: Studio 3D da Casa</title>
+  <title>Emilia Decorações: Studio 3D da Casa</title>
 
+  <link rel="icon" type="image/svg+xml" href="./assets/logo-emilia-decoracoes.svg" />
   <script src="https://cdn.tailwindcss.com"></script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <script type="importmap">
   {
@@ -25,18 +26,15 @@
 <body>
   <canvas id="viewport" aria-label="Visualização 3D da casa"></canvas>
 
-  <!-- Barra Superior (Superficie de papel solida) -->
-  <header class="fixed top-3 left-3 right-3 z-40 flex flex-wrap md:flex-nowrap items-center justify-between gap-2 pointer-events-none">
-    <div class="paper-panel px-2.5 py-1.5 flex items-center gap-2 shrink-0 pointer-events-auto">
+  <!-- Barra Superior -->
+  <header class="fixed top-3 left-3 right-3 z-40 flex flex-wrap md:flex-nowrap items-start justify-between gap-2 pointer-events-none">
+    <div class="paper-panel px-3 py-2 flex items-center gap-3 shrink-0 pointer-events-auto">
       <button id="btn-toggle-sidebar" type="button" class="ui-btn !p-2" aria-label="Abrir ou fechar catálogo" title="Abrir ou fechar catálogo">
         <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10" />
         </svg>
       </button>
-      <div class="leading-tight pr-1.5">
-        <div class="font-editorial text-base sm:text-lg font-semibold text-[#1C1917] tracking-tight">Emília Decorações</div>
-        <div class="text-[11px] text-[#57534E] hidden 2xl:block">Quarto, Cozinha e Banheiro</div>
-      </div>
+      <img src="./assets/logo-emilia-decoracoes.svg" alt="Emilia Decorações" class="brand-logo" />
     </div>
 
     <nav class="paper-panel p-1 hidden xl:flex items-center gap-1 shrink-0 pointer-events-auto" aria-label="Vistas da câmera">
@@ -63,13 +61,14 @@
         <span>Arquiteta IA</span>
       </button>
       <button id="btn-undo" type="button" class="ui-btn !px-2.5 !py-1.5" title="Desfazer (Ctrl+Z)">Desfazer</button>
+      <button id="btn-redo" type="button" class="ui-btn !px-2.5 !py-1.5" title="Refazer (Ctrl+Y)">Refazer</button>
       <button id="btn-save" type="button" class="ui-btn !px-2.5 !py-1.5" title="Salvar no navegador">Salvar</button>
     </div>
   </header>
 
-  <!-- Painel Lateral Esquerdo (Solido #FAF8F4) -->
-  <aside id="sidebar" class="fixed top-[4.5rem] left-3 bottom-3 w-[328px] max-w-[calc(100vw-24px)] z-30 paper-panel flex flex-col overflow-hidden transition-transform duration-200">
-    <div class="grid grid-cols-4 border-b border-[#DDD6CA] bg-[#F1EDE5] text-[11px] font-semibold" role="tablist">
+  <!-- Painel Lateral Esquerdo -->
+  <aside id="sidebar" class="fixed top-[9.75rem] left-3 bottom-3 w-[328px] max-w-[calc(100vw-24px)] z-30 paper-panel flex flex-col overflow-hidden transition-transform duration-200">
+    <div class="grid grid-cols-4 border-b border-rose bg-muted text-[11px] font-semibold" role="tablist">
       <button type="button" role="tab" class="tab-btn active py-2.5 text-center cursor-pointer" data-tab="tab-inventory">Catálogo</button>
       <button type="button" role="tab" class="tab-btn py-2.5 text-center cursor-pointer" data-tab="tab-room">Ambiente</button>
       <button type="button" role="tab" class="tab-btn py-2.5 text-center cursor-pointer" data-tab="tab-scene">Na Cena</button>
@@ -78,11 +77,11 @@
 
     <!-- ABA CATALOGO (HIERARQUIA: ENCAIXE -> SUBGRUPO) -->
     <section id="tab-inventory" class="tab-panel flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div class="p-3 space-y-2 border-b border-[#DDD6CA] shrink-0">
+      <div class="p-3 space-y-2 border-b border-rose shrink-0">
         <div class="relative">
           <input id="inventory-search" type="text" placeholder="Buscar móvel, planta, prateleira ou luz" aria-label="Buscar no catálogo"
             class="ui-input pl-8 pr-3 py-2" />
-          <svg class="w-3.5 h-3.5 text-[#57534E] absolute left-2.5 top-2.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <svg class="w-3.5 h-3.5 text-muted absolute left-2.5 top-2.5 pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M16.65 10.5a6.15 6.15 0 11-12.3 0 6.15 6.15 0 0112.3 0z" />
           </svg>
         </div>
@@ -90,10 +89,10 @@
         <div id="inventory-filters" class="grid grid-cols-2 gap-2 relative z-20">
           <!-- Custom Select: Encaixe -->
           <div id="dd-mount" class="ui-dd relative">
-            <label for="dd-mount-trigger" class="block text-[10px] font-semibold uppercase tracking-wide text-[#57534E] mb-1">Encaixe</label>
+            <label for="dd-mount-trigger" class="block text-[10px] font-semibold uppercase tracking-wide text-muted mb-1">Encaixe</label>
             <button id="dd-mount-trigger" type="button" class="ui-dd-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="dd-mount-menu" data-open="false">
               <span id="dd-mount-label" class="truncate">Todos</span>
-              <svg class="ui-dd-chevron w-3.5 h-3.5 shrink-0 text-[#57534E]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg class="ui-dd-chevron w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
               </svg>
             </button>
@@ -104,15 +103,15 @@
 
           <!-- Custom Searchable Combobox: Categoria -->
           <div id="dd-subgroup" class="ui-dd relative">
-            <label for="dd-subgroup-trigger" class="block text-[10px] font-semibold uppercase tracking-wide text-[#57534E] mb-1">Categoria</label>
+            <label for="dd-subgroup-trigger" class="block text-[10px] font-semibold uppercase tracking-wide text-muted mb-1">Categoria</label>
             <button id="dd-subgroup-trigger" type="button" class="ui-dd-trigger" aria-haspopup="listbox" aria-expanded="false" aria-controls="dd-subgroup-menu" data-open="false">
               <span id="dd-subgroup-label" class="truncate">Todos</span>
-              <svg class="ui-dd-chevron w-3.5 h-3.5 shrink-0 text-[#57534E]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <svg class="ui-dd-chevron w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" aria-hidden="true">
                 <path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6" />
               </svg>
             </button>
             <div id="dd-subgroup-menu" class="ui-dd-popover ui-dd-popover-right hidden" role="dialog" aria-label="Filtrar categoria">
-              <div class="p-1.5 border-b border-[#EFEAE0]">
+              <div class="p-1.5 border-b border-rose">
                 <input id="dd-subgroup-search" type="text" class="ui-dd-search" placeholder="Filtrar categoria..." aria-label="Filtrar categoria" autocomplete="off" />
               </div>
               <div id="dd-subgroup-list" class="ui-dd-list custom-scroll" role="listbox" aria-label="Categorias do catálogo"></div>
@@ -129,7 +128,7 @@
     <!-- ABA AMBIENTE -->
     <section id="tab-room" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-5" style="touch-action: pan-y;">
       <div class="xl:hidden space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Câmera</div>
+        <div class="text-xs font-semibold text-ink">Câmera</div>
         <div class="grid grid-cols-3 gap-1.5">
           <button type="button" class="cam-btn ui-btn active" data-cam="house">Casa Toda</button>
           <button type="button" class="cam-btn ui-btn" data-cam="overview">Quarto</button>
@@ -144,7 +143,7 @@
       </div>
 
       <div class="sm:hidden space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Ações rápidas</div>
+        <div class="text-xs font-semibold text-ink">Ações rápidas</div>
         <div class="flex flex-wrap gap-1.5">
           <button type="button" id="btn-reset-mobile" class="ui-btn ui-btn-danger">Restaurar original</button>
         </div>
@@ -152,42 +151,51 @@
 
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">
-          <span class="text-xs font-semibold text-[#1C1917]">Cor das paredes</span>
-          <select id="wall-target" aria-label="Escolher parede" class="ui-input !w-auto px-2 py-1 text-[11px]">
-            <option value="all">Todas as paredes</option>
-            <option value="west">Oeste (mochilas)</option>
-            <option value="south">Sul (cama)</option>
-            <option value="east">Leste (cabeceira)</option>
-            <option value="north">Norte (estante)</option>
+          <span class="text-xs font-semibold text-ink">Cor das paredes</span>
+          <select id="wall-target" aria-label="Escolher parede" class="ui-input !w-auto px-2.5 py-1 text-[11px]">
+            <optgroup label="Quarto">
+              <option value="all">Todas do quarto</option>
+              <option value="west">Quarto: Oeste (mochilas)</option>
+              <option value="south">Quarto: Sul (cama)</option>
+              <option value="east">Quarto: Leste (cabeceira)</option>
+              <option value="north">Quarto: Norte (estante)</option>
+            </optgroup>
+            <optgroup label="Cozinha">
+              <option value="cz_all">Todas da cozinha</option>
+              <option value="cz_north">Cozinha: Norte (porta ext.)</option>
+              <option value="cz_south">Cozinha: Sul (passagem)</option>
+              <option value="cz_east">Cozinha: Leste</option>
+              <option value="cz_west">Cozinha: Oeste (pia)</option>
+            </optgroup>
           </select>
         </div>
         <div id="wall-swatches" class="flex flex-wrap gap-2"></div>
       </div>
 
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Piso do quarto</div>
+        <div class="text-xs font-semibold text-ink">Piso do quarto</div>
         <div class="grid grid-cols-2 gap-2">
-          <button type="button" class="floor-btn ui-btn active !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="mosaic">
+          <button type="button" class="floor-btn ui-btn active !rounded-[16px] !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="mosaic">
             <span class="text-xs font-semibold">Mosaico Original</span>
-            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Cerâmica das fotos</span>
+            <span class="text-[11px] text-muted font-normal mt-0.5">Cerâmica das fotos</span>
           </button>
-          <button type="button" class="floor-btn ui-btn !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="wood">
+          <button type="button" class="floor-btn ui-btn !rounded-[16px] !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="wood">
             <span class="text-xs font-semibold">Madeira Quente</span>
-            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Laminado carvalho</span>
+            <span class="text-[11px] text-muted font-normal mt-0.5">Laminado carvalho</span>
           </button>
-          <button type="button" class="floor-btn ui-btn !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="concrete">
+          <button type="button" class="floor-btn ui-btn !rounded-[16px] !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="concrete">
             <span class="text-xs font-semibold">Cimento Queimado</span>
-            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Cinza urbano fosco</span>
+            <span class="text-[11px] text-muted font-normal mt-0.5">Cinza urbano fosco</span>
           </button>
-          <button type="button" class="floor-btn ui-btn !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="porcelain">
+          <button type="button" class="floor-btn ui-btn !rounded-[16px] !flex-col !items-start !p-2.5 !text-left !whitespace-normal" data-floor="porcelain">
             <span class="text-xs font-semibold">Porcelanato Claro</span>
-            <span class="text-[11px] text-[#57534E] font-normal mt-0.5">Bege acetinado</span>
+            <span class="text-[11px] text-muted font-normal mt-0.5">Bege acetinado</span>
           </button>
         </div>
       </div>
 
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Iluminação da casa</div>
+        <div class="text-xs font-semibold text-ink">Iluminação da casa</div>
         <div class="grid grid-cols-3 gap-1.5">
           <button type="button" class="light-btn ui-btn active !py-2" data-light="day">Dia Claro</button>
           <button type="button" class="light-btn ui-btn !py-2" data-light="warm">Tarde Quente</button>
@@ -196,38 +204,38 @@
       </div>
 
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Porta do banheiro</div>
-        <button id="btn-bath-door" type="button" class="ui-btn w-full !justify-between !py-2.5 !px-3">
+        <div class="text-xs font-semibold text-ink">Porta do banheiro</div>
+        <button id="btn-bath-door" type="button" class="ui-btn w-full !justify-between !py-2.5 !px-3.5">
           <span>Instalar porta branca</span>
-          <span id="btn-bath-door-status" class="px-2 py-0.5 rounded bg-white border border-[#DDD6CA] text-[11px] text-[#57534E]">Vão Aberto</span>
+          <span id="btn-bath-door-status" class="px-2 py-0.5 rounded-full bg-surface border border-rose text-[11px] text-muted">Vão Aberto</span>
         </button>
       </div>
 
-      <div class="p-3 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA] text-[11px] text-[#1C1917] space-y-1 tabular-nums">
-        <div class="font-semibold mb-1">Medidas dos cômodos</div>
-        <div><strong>Quarto:</strong> 3,10 m × 3,50 m (altura 2,60 m)</div>
-        <div><strong>Cozinha:</strong> 2,85 m × 3,60 m (altura 2,65 m, piso -30 cm)</div>
-        <div><strong>Banheiro:</strong> 1,08 m × 2,38 m (altura 2,35 m, piso +12 cm)</div>
-        <div><strong>Quintal:</strong> 1,95 m × 2,15 m (céu aberto, piso -2,5 cm)</div>
+      <div class="p-3.5 rounded-[18px] bg-muted border border-rose text-[11px] text-ink space-y-1 tabular-nums">
+        <div class="font-editorial text-sm font-semibold mb-1">Medidas dos cômodos</div>
+        <div><strong class="font-editorial">Quarto:</strong> 3,10 m × 3,50 m (altura 2,60 m)</div>
+        <div><strong class="font-editorial">Cozinha:</strong> 2,85 m × 3,60 m (altura 2,65 m, piso -30 cm)</div>
+        <div><strong class="font-editorial">Banheiro:</strong> 1,08 m × 2,38 m (altura 2,35 m, piso +12 cm)</div>
+        <div><strong class="font-editorial">Quintal:</strong> 1,95 m × 2,15 m (céu aberto, piso -2,5 cm)</div>
       </div>
     </section>
 
     <!-- ABA NA CENA -->
     <section id="tab-scene" class="tab-panel hidden flex-1 min-h-0 flex flex-col overflow-hidden">
-      <div class="p-2.5 border-b border-[#DDD6CA] space-y-2 shrink-0">
-        <div class="flex items-center justify-between gap-2 text-xs text-[#57534E]">
+      <div class="p-2.5 border-b border-rose space-y-2 shrink-0">
+        <div class="flex items-center justify-between gap-2 text-xs text-muted">
           <div class="flex items-center gap-1.5">
-            <span class="font-medium text-[#1C1917]">Objetos</span>
-            <span id="scene-count" class="px-2 py-0.5 rounded bg-[#F6EBE5] border border-[#E6C9BC] text-[#8F3F20] font-semibold tabular-nums">0</span>
+            <span class="font-medium text-ink">Objetos</span>
+            <span id="scene-count" class="px-2 py-0.5 badge-accent text-[11px] font-semibold tabular-nums">0</span>
           </div>
           <button id="btn-clean" type="button" class="ui-btn !text-[11px] !py-1" title="Remover mochilas e caixa organizadora">Limpar bagunça</button>
         </div>
         <div class="flex gap-1 overflow-x-auto custom-scroll pb-0.5" style="touch-action: pan-x;" role="group" aria-label="Filtrar por cômodo">
-          <button type="button" class="scene-room-btn ui-btn active !text-[11px] !px-2 !py-1" data-sroom="all">Todos</button>
-          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2 !py-1" data-sroom="quarto">Quarto</button>
-          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2 !py-1" data-sroom="cozinha">Cozinha</button>
-          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2 !py-1" data-sroom="banheiro">Banheiro</button>
-          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2 !py-1" data-sroom="quintal">Quintal</button>
+          <button type="button" class="scene-room-btn ui-btn active !text-[11px] !px-2.5 !py-1" data-sroom="all">Todos</button>
+          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2.5 !py-1" data-sroom="quarto">Quarto</button>
+          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2.5 !py-1" data-sroom="cozinha">Cozinha</button>
+          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2.5 !py-1" data-sroom="banheiro">Banheiro</button>
+          <button type="button" class="scene-room-btn ui-btn !text-[11px] !px-2.5 !py-1" data-sroom="quintal">Quintal</button>
         </div>
       </div>
       <div id="scene-list" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-2.5 space-y-1.5" style="touch-action: pan-y;"></div>
@@ -236,17 +244,17 @@
     <!-- ABA OPCOES -->
     <section id="tab-options" class="tab-panel hidden flex-1 min-h-0 overflow-y-auto custom-scroll p-3.5 space-y-5" style="touch-action: pan-y;">
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Edição e Visualização</div>
+        <div class="text-xs font-semibold text-ink">Edição e Visualização</div>
         <div class="space-y-1.5">
-          <button id="btn-snap" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3" title="Alinhar na grade de 10 cm">
+          <button id="btn-snap" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3.5" title="Alinhar na grade de 10 cm">
             <span>Grade de 10 cm</span>
             <span class="opt-state text-[11px]">Ligada</span>
           </button>
-          <button id="btn-cutaway" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3" title="Esconder paredes na frente da câmera">
+          <button id="btn-cutaway" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3.5" title="Esconder paredes na frente da câmera">
             <span>Paredes automáticas</span>
             <span class="opt-state text-[11px]">Ligada</span>
           </button>
-          <button id="btn-door" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3" title="Abrir ou fechar porta de alumínio">
+          <button id="btn-door" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3.5" title="Abrir ou fechar porta de alumínio">
             <span>Porta de alumínio</span>
             <span class="opt-state text-[11px]">Aberta</span>
           </button>
@@ -254,88 +262,85 @@
       </div>
 
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Desempenho 3D</div>
-        <button id="btn-perf-mode" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3">
+        <div class="text-xs font-semibold text-ink">Desempenho 3D</div>
+        <button id="btn-perf-mode" type="button" class="ui-btn active w-full !justify-between !py-2.5 !px-3.5">
           <span>Modo Leve (mais FPS)</span>
           <span id="perf-mode-label" class="text-[11px]">Ativo</span>
         </button>
-        <p class="text-[11px] text-[#57534E] leading-relaxed">Reduz a resolução interna de sombra e pixel ratio para manter fluidez em notebooks e celulares.</p>
+        <p class="text-[11px] text-muted leading-relaxed">Reduz a resolução interna de sombra e pixel ratio para manter fluidez em notebooks e celulares.</p>
       </div>
 
       <div class="space-y-2">
-        <div class="text-xs font-semibold text-[#1C1917]">Nuvem e Backup</div>
+        <div class="text-xs font-semibold text-ink">Nuvem e Backup</div>
         <div class="space-y-1.5">
           <button id="btn-github-sync" type="button" class="ui-btn ui-btn-primary w-full !py-2.5">Sincronizar com GitHub</button>
           <div class="grid grid-cols-2 gap-1.5">
-            <button id="btn-export-custom" type="button" class="ui-btn !bg-white !py-2" title="Exportar catálogo customizado em JSON">Exportar JSON</button>
-            <button id="btn-import-custom" type="button" class="ui-btn !bg-white !py-2" title="Importar catálogo customizado em JSON">Importar JSON</button>
+            <button id="btn-export-custom" type="button" class="ui-btn !py-2" title="Exportar catálogo customizado em JSON">Exportar JSON</button>
+            <button id="btn-import-custom" type="button" class="ui-btn !py-2" title="Importar catálogo customizado em JSON">Importar JSON</button>
           </div>
           <input id="input-import-custom" type="file" accept=".json,application/json" class="hidden" />
         </div>
       </div>
 
-      <div class="space-y-2 pt-2 border-t border-[#DDD6CA]">
-        <div class="text-xs font-semibold text-[#1C1917]">Restaurar ambiente</div>
+      <div class="space-y-2 pt-2 border-t border-rose">
+        <div class="text-xs font-semibold text-ink">Restaurar ambiente</div>
         <button id="btn-reset" type="button" class="ui-btn ui-btn-danger w-full !py-2.5" title="Restaurar ambiente original das fotos">Restaurar original</button>
       </div>
     </section>
   </aside>
 
-  <!-- Drawer Direito: Arquiteta IA (Solido #FAF8F4) -->
+  <!-- Drawer Direito: Arquiteta IA -->
   <aside id="ai-drawer" class="hidden fixed top-[4.5rem] right-3 bottom-3 w-[340px] max-w-[calc(100vw-24px)] z-30 paper-panel flex-col overflow-hidden">
-    <div class="px-3.5 py-2.5 border-b border-[#DDD6CA] bg-[#F1EDE5] flex items-center justify-between gap-2 shrink-0">
+    <div class="px-3.5 py-2.5 border-b border-rose bg-muted flex items-center justify-between gap-2 shrink-0">
       <div class="min-w-0">
-        <h2 class="font-editorial text-lg font-semibold text-[#1C1917] leading-tight">Arquiteta IA</h2>
-        <div class="text-[11px] text-[#57534E] truncate">Modelo: <span id="ai-model-label" class="font-medium text-[#1C1917]">gemini-helium</span></div>
+        <h2 class="font-editorial text-lg font-semibold text-ink leading-tight">Arquiteta IA</h2>
+        <div class="text-[11px] text-muted truncate">Modelo: <span id="ai-model-label" class="font-medium text-ink">gemini-helium</span></div>
       </div>
       <div class="flex items-center gap-1.5 shrink-0">
-        <button id="btn-ai-settings" type="button" class="ui-btn !bg-white !text-[11px]" title="Configurações da IA">Configurar</button>
-        <button id="btn-ai-close" type="button" class="ui-btn !bg-white !p-1.5" aria-label="Fechar Arquiteta IA" title="Fechar (Esc)">✕</button>
+        <button id="btn-ai-settings" type="button" class="ui-btn !text-[11px]" title="Configurações da IA">Configurar</button>
+        <button id="btn-ai-close" type="button" class="ui-btn !p-1.5" aria-label="Fechar Arquiteta IA" title="Fechar (Esc)">✕</button>
       </div>
     </div>
 
-    <!-- Atalhos rapidos de 1 clique -->
-    <div class="px-3 py-2 border-b border-[#DDD6CA] flex flex-wrap gap-1.5 shrink-0">
+    <div class="px-3 py-2 border-b border-rose flex flex-wrap gap-1.5 shrink-0">
       <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Deixar o quarto mais aconchegante com luz quente, tapete e planta">Deixar mais aconchegante</button>
       <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Organizar um cantinho de estudo com escrivaninha e cadeira no quarto">Cantinho de estudo</button>
       <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Testar luz noite LED na casa toda">Testar luz noite LED</button>
       <button type="button" class="ai-quick-btn ui-btn !text-[11px] !py-1" data-prompt="Criar uma penteadeira de canto rosa para o quarto e colocar agora">Criar penteadeira rosa</button>
     </div>
 
-    <!-- Historico de mensagens -->
     <div id="ai-messages" class="flex-1 min-h-0 overflow-y-auto custom-scroll p-3 flex flex-col gap-2.5" style="touch-action: pan-y;">
       <div class="ai-msg-assistant px-3 py-2 text-xs leading-relaxed mr-4 self-start">
-        Conte o que deseja mudar ou criar. Posso posicionar móveis, pintar paredes, ajustar a iluminação ou criar novos itens sob medida para o seu catálogo.
+        Conte o que deseja mudar ou criar. Posso posicionar móveis, pintar paredes (quarto ou cozinha), ajustar a iluminação ou criar novos itens sob medida para o seu catálogo.
       </div>
     </div>
 
-    <!-- Composer e fallback manual -->
-    <div class="p-3 border-t border-[#DDD6CA] bg-[#F1EDE5] space-y-2 shrink-0">
+    <div class="p-3 border-t border-rose bg-muted space-y-2 shrink-0">
       <div class="flex gap-2 items-end">
-        <textarea id="ai-input" rows="2" placeholder="Ex.: Pinte a parede leste de areia quente e adicione uma planta" aria-label="Mensagem para a Arquiteta IA"
-          class="ui-input px-2.5 py-2 resize-none flex-1"></textarea>
-        <button id="ai-send" type="button" class="ui-btn ui-btn-primary !py-2.5 !px-3.5 shrink-0">Enviar</button>
+        <textarea id="ai-input" rows="2" placeholder="Ex.: Pinte a parede oeste da cozinha de areia quente" aria-label="Mensagem para a Arquiteta IA"
+          class="ui-input px-3 py-2 resize-none flex-1"></textarea>
+        <button id="ai-send" type="button" class="ui-btn ui-btn-primary !py-2.5 !px-4 shrink-0">Enviar</button>
       </div>
 
       <div class="flex items-center justify-between gap-1.5 pt-0.5">
-        <button id="btn-ai-copy-prompt" type="button" class="ui-btn !bg-white !text-[11px] !py-1.5 flex-1">Copiar Prompt + Estado</button>
-        <button id="btn-ai-paste-toggle" type="button" class="ui-btn !bg-white !text-[11px] !py-1.5 flex-1">Colar Resposta JSON</button>
+        <button id="btn-ai-copy-prompt" type="button" class="ui-btn !text-[11px] !py-1.5 flex-1">Copiar Prompt + Estado</button>
+        <button id="btn-ai-paste-toggle" type="button" class="ui-btn !text-[11px] !py-1.5 flex-1">Colar Resposta JSON</button>
       </div>
 
       <div id="ai-paste-wrap" class="hidden space-y-1.5 pt-1">
         <textarea id="ai-paste-json" rows="3" placeholder='Cole aqui o JSON {"reply":"...","actions":[...]}' aria-label="Colar resposta JSON"
-          class="ui-input px-2.5 py-1.5 resize-none font-mono text-[11px]"></textarea>
+          class="ui-input px-3 py-1.5 resize-none font-mono text-[11px]"></textarea>
         <button id="btn-ai-apply-json" type="button" class="ui-btn ui-btn-primary w-full !py-2">Aplicar JSON na Cena</button>
       </div>
     </div>
   </aside>
 
-  <!-- Overlay 1 de 2: Inspector Flutuante Inferior -->
+  <!-- Inspector Flutuante Inferior (sólido, sem glassmorphism) -->
   <div id="inspector" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-50 float-overlay px-4 py-3 w-[710px] max-w-[calc(100vw-24px)] space-y-2.5">
-    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#DDD6CA] pb-2">
+    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-rose pb-2">
       <div class="flex items-center gap-2 min-w-0">
-        <span id="insp-name" class="text-xs sm:text-sm font-semibold text-[#1C1917] truncate">Móvel</span>
-        <span id="insp-badge" class="px-2 py-0.5 rounded bg-[#F6EBE5] border border-[#E6C9BC] text-[11px] font-semibold text-[#8F3F20] shrink-0">Chão</span>
+        <span id="insp-name" class="text-xs sm:text-sm font-semibold text-ink truncate">Móvel</span>
+        <span id="insp-badge" class="px-2 py-0.5 badge-accent text-[11px] font-semibold shrink-0">Chão</span>
       </div>
       <div class="flex items-center gap-1 flex-wrap">
         <button id="insp-carry" type="button" class="ui-btn ui-btn-primary !px-2.5 !py-1" title="Carregar objeto andando (tecla G)">Carregar (G)</button>
@@ -351,145 +356,146 @@
 
     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center text-[11px]">
       <label class="flex items-center gap-2">
-        <span class="text-[#57534E] font-medium w-11">Giro</span>
+        <span class="text-muted font-medium w-11">Giro</span>
         <input id="insp-rot" type="range" min="0" max="359" step="1" class="flex-1" />
-        <span id="insp-rot-val" class="w-10 text-right font-semibold text-[#1C1917] tabular-nums">0°</span>
+        <span id="insp-rot-val" class="w-10 text-right font-semibold text-ink tabular-nums">0°</span>
       </label>
       <label class="flex items-center gap-2">
-        <span class="text-[#57534E] font-medium w-11">Altura</span>
+        <span class="text-muted font-medium w-11">Altura</span>
         <input id="insp-y" type="range" min="-0.30" max="2.50" step="0.02" class="flex-1" />
-        <span id="insp-y-val" class="w-12 text-right font-semibold text-[#1C1917] tabular-nums">0.00m</span>
+        <span id="insp-y-val" class="w-12 text-right font-semibold text-ink tabular-nums">0.00m</span>
       </label>
       <label class="flex items-center gap-2">
-        <span class="text-[#57534E] font-medium w-11">Escala</span>
+        <span class="text-muted font-medium w-11">Escala</span>
         <input id="insp-scale" type="range" min="75" max="135" step="1" class="flex-1" />
-        <span id="insp-scale-val" class="w-10 text-right font-semibold text-[#1C1917] tabular-nums">100%</span>
+        <span id="insp-scale-val" class="w-10 text-right font-semibold text-ink tabular-nums">100%</span>
       </label>
     </div>
 
     <div class="flex items-center gap-2 flex-wrap pt-0.5">
-      <span class="text-[11px] font-medium text-[#57534E]">Cor:</span>
+      <span class="text-[11px] font-medium text-muted">Cor:</span>
       <div id="insp-colors" class="flex items-center gap-1.5 flex-wrap"></div>
     </div>
   </div>
 
   <!-- Dica discreta -->
-  <div id="hint-bar" class="fixed bottom-3 right-3 z-20 paper-panel px-3 py-1.5 text-[11px] text-[#57534E] pointer-events-none hidden md:block">
+  <div id="hint-bar" class="fixed bottom-3 right-3 z-20 paper-panel px-3.5 py-1.5 text-[11px] text-muted pointer-events-none hidden md:block">
     Clique em um móvel para mover ou girar. Tecla R gira, Del exclui.
   </div>
 
   <!-- Toast de feedback -->
-  <div id="toast" role="status" aria-live="polite" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-[8px] bg-[#1C1917] text-[#FAF8F4] text-xs font-medium shadow-lg pointer-events-none opacity-0 transition-opacity duration-200"></div>
+  <div id="toast" role="status" aria-live="polite" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 ink-banner text-xs font-medium pointer-events-none opacity-0 transition-opacity duration-200"></div>
 
   <!-- Modo Primeira Pessoa (1,60 m) -->
   <div id="fp-hud" class="hidden fixed inset-0 z-40 pointer-events-none">
-    <div id="fp-reticle" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2 h-2 rounded-full border border-[#1C1917]/60 bg-[#FAF8F4]/70 pointer-events-none"></div>
+    <div id="fp-reticle" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-2.5 h-2.5 rounded-full border border-rose-strong bg-surface pointer-events-none opacity-80"></div>
 
-    <!-- Overlay 2 de 2: Barra superior do modo caminhada -->
     <div class="fixed top-3 left-3 right-3 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
-      <div class="float-overlay px-3 py-2 flex items-center gap-2.5 pointer-events-auto">
+      <div class="float-overlay px-3.5 py-2 flex items-center gap-2.5 pointer-events-auto">
         <div class="leading-tight">
           <div class="flex items-center gap-2">
-            <span id="fp-room-name" class="text-xs sm:text-sm font-semibold text-[#1C1917]">Quarto</span>
-            <span id="fp-floor-elev" class="px-1.5 py-0.5 rounded bg-[#F1EDE5] border border-[#DDD6CA] text-[11px] font-medium text-[#57534E] tabular-nums">Piso 0 cm</span>
+            <span id="fp-room-name" class="font-editorial text-sm sm:text-base font-semibold text-ink">Quarto</span>
+            <span id="fp-floor-elev" class="px-2 py-0.5 rounded-full bg-muted border border-rose text-[11px] font-medium text-muted tabular-nums">Piso 0 cm</span>
           </div>
-          <div id="fp-eye-info" class="text-[11px] text-[#57534E] tabular-nums">Altura 1,60 m, olhos 1,48 m</div>
+          <div id="fp-eye-info" class="text-[11px] text-muted tabular-nums">Altura 1,60 m, olhos 1,48 m</div>
         </div>
       </div>
 
       <div class="float-overlay p-1.5 flex flex-wrap items-center gap-1.5 pointer-events-auto">
-        <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-[6px] bg-[#F1EDE5] border border-[#DDD6CA]">
-          <button id="fp-h-minus" type="button" class="ui-btn !bg-white !px-2 !py-1 font-bold" title="Diminuir altura (-5 cm)">−</button>
-          <span id="fp-h-val" class="text-[11px] font-semibold text-[#1C1917] px-1 min-w-[44px] text-center tabular-nums">1,60m</span>
-          <button id="fp-h-plus" type="button" class="ui-btn !bg-white !px-2 !py-1 font-bold" title="Aumentar altura (+5 cm)">+</button>
+        <div class="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-muted border border-rose" title="Ajustar altura (teclas - e +)">
+          <button id="fp-h-minus" type="button" class="ui-btn !px-2 !py-1 font-bold" title="Diminuir altura (-5 cm), tecla -">−</button>
+          <span id="fp-h-val" class="text-[11px] font-semibold text-ink px-1 min-w-[44px] text-center tabular-nums">1,60m</span>
+          <button id="fp-h-plus" type="button" class="ui-btn !px-2 !py-1 font-bold" title="Aumentar altura (+5 cm), tecla +">+</button>
         </div>
 
-        <button id="fp-btn-catalog" type="button" class="ui-btn" title="Abrir catálogo de móveis e plantas">Catálogo</button>
+        <button id="fp-btn-undo" type="button" class="ui-btn !px-2.5" title="Desfazer (Ctrl+Z)">Desfazer</button>
+        <button id="fp-btn-redo" type="button" class="ui-btn !px-2.5" title="Refazer (Ctrl+Y)">Refazer</button>
+        <button id="fp-btn-catalog" type="button" class="ui-btn" title="Abrir catálogo de móveis e plantas (tecla K)">Catálogo (K)</button>
         <button id="fp-btn-crouch" type="button" class="ui-btn" title="Agachar ou visão sentado (tecla C)">Agachar (C)</button>
-        <button id="fp-btn-collide" type="button" class="ui-btn active" title="Bloquear passagem por móveis sólidos">Colisão</button>
+        <button id="fp-btn-collide" type="button" class="ui-btn active" title="Bloquear passagem por móveis sólidos (tecla X)">Colisão (X)</button>
         <button id="fp-btn-door" type="button" class="ui-btn" title="Abrir ou fechar portas (tecla E)">Portas (E)</button>
-        <button id="fp-btn-lock" type="button" class="ui-btn hidden sm:inline-flex" title="Travar o cursor para olhar estilo jogo">Mouse FPS</button>
-        <button id="fp-btn-exit" type="button" class="ui-btn ui-btn-danger" title="Voltar à câmera orbital (Esc)">Sair (Esc)</button>
+        <button id="fp-btn-lock" type="button" class="ui-btn hidden sm:inline-flex" title="Travar o cursor para olhar estilo jogo (tecla F)">Mouse FPS (F)</button>
+        <button id="fp-btn-exit" type="button" class="ui-btn ui-btn-danger" title="Voltar à câmera orbital (Esc ou V)">Sair (Esc)</button>
       </div>
     </div>
 
-    <div id="fp-carry-hint" class="hidden fixed top-16 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-[8px] bg-[#1C1917] text-[#FAF8F4] text-[11px] font-medium shadow pointer-events-none">
+    <div id="fp-carry-hint" class="hidden fixed top-16 left-1/2 -translate-x-1/2 px-4 py-1.5 ink-banner text-[11px] font-medium pointer-events-none">
       Carregando objeto: ande para posicionar, R/Q gira, G ou clique solta
     </div>
 
     <div class="fixed bottom-4 left-4 flex items-end gap-3 pointer-events-none">
       <div id="fp-joystick" class="relative w-28 h-28 rounded-full paper-panel !rounded-full flex items-center justify-center pointer-events-auto cursor-grab active:cursor-grabbing">
-        <div class="w-20 h-20 rounded-full border border-dashed border-[#B8AFA2] pointer-events-none"></div>
-        <span class="absolute top-1.5 text-[9px] text-[#57534E] font-bold pointer-events-none">▲</span>
-        <span class="absolute bottom-1.5 text-[9px] text-[#57534E] font-bold pointer-events-none">▼</span>
-        <span class="absolute left-2 text-[9px] text-[#57534E] font-bold pointer-events-none">◀</span>
-        <span class="absolute right-2 text-[9px] text-[#57534E] font-bold pointer-events-none">▶</span>
-        <div id="fp-joy-knob" class="absolute w-11 h-11 rounded-full bg-[#A94E2B] border-2 border-white shadow pointer-events-none"></div>
+        <div class="w-20 h-20 rounded-full border border-dashed fp-joy-ring pointer-events-none"></div>
+        <svg class="absolute top-1.5 w-3 h-3 text-muted pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 7l6 8H6z"/></svg>
+        <svg class="absolute bottom-1.5 w-3 h-3 text-muted pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 17l-6-8h12z"/></svg>
+        <svg class="absolute left-1.5 w-3 h-3 text-muted pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 12l8-6v12z"/></svg>
+        <svg class="absolute right-1.5 w-3 h-3 text-muted pointer-events-none" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17 12l-8 6V6z"/></svg>
+        <div id="fp-joy-knob" class="absolute w-11 h-11 rounded-full fp-joy-knob pointer-events-none"></div>
       </div>
 
-      <div class="hidden md:flex flex-col gap-1.5 paper-panel p-2.5 text-[11px] text-[#57534E] pointer-events-none">
-        <div class="flex flex-col items-center gap-1 text-[#1C1917]">
-          <div id="fp-key-w" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">W</div>
+      <div class="hidden md:flex flex-col gap-1.5 paper-panel p-2.5 text-[11px] text-muted pointer-events-none">
+        <div class="flex flex-col items-center gap-1 text-ink">
+          <div id="fp-key-w" class="fp-key w-6 h-6 rounded-md border flex items-center justify-center font-semibold">W</div>
           <div class="flex gap-1">
-            <div id="fp-key-a" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">A</div>
-            <div id="fp-key-s" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">S</div>
-            <div id="fp-key-d" class="fp-key w-6 h-6 rounded border border-[#B8AFA2] bg-[#F1EDE5] flex items-center justify-center font-semibold">D</div>
+            <div id="fp-key-a" class="fp-key w-6 h-6 rounded-md border flex items-center justify-center font-semibold">A</div>
+            <div id="fp-key-s" class="fp-key w-6 h-6 rounded-md border flex items-center justify-center font-semibold">S</div>
+            <div id="fp-key-d" class="fp-key w-6 h-6 rounded-md border flex items-center justify-center font-semibold">D</div>
           </div>
         </div>
-        <div class="text-[10px] text-[#57534E] text-center leading-tight pt-1 border-t border-[#DDD6CA]">
-          Arraste para olhar<br/>Shift corre, C agacha
+        <div class="text-[10px] text-muted text-center leading-tight pt-1 border-t border-rose">
+          K catálogo · X colisão · F mouse<br/>-/+ altura · Ctrl+Z/Y desfazer/refazer
         </div>
       </div>
     </div>
 
     <div class="fixed bottom-4 right-4 paper-panel p-2 flex flex-col items-center gap-1 pointer-events-auto">
-      <div class="w-full flex items-center justify-between px-1 text-[10px] font-semibold text-[#1C1917]">
-        <span>Planta</span>
-        <span class="text-[#9A4221] font-medium">Toque para ir</span>
+      <div class="w-full flex items-center justify-between px-1 text-[10px] font-semibold text-ink">
+        <span class="font-editorial">Planta</span>
+        <span class="text-accent font-medium">Toque para ir</span>
       </div>
-      <canvas id="fp-minimap" width="128" height="204" class="rounded-[6px] bg-[#FAF8F4] border border-[#DDD6CA] cursor-pointer w-[108px] h-[172px] sm:w-[128px] sm:h-[204px]"></canvas>
+      <canvas id="fp-minimap" width="128" height="204" class="rounded-[12px] bg-app border border-rose cursor-pointer w-[108px] h-[172px] sm:w-[128px] sm:h-[204px]"></canvas>
     </div>
   </div>
 
   <!-- Modal Turntable 360° -->
-  <div id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50">
+  <div id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="pm-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="paper-panel w-full max-w-md overflow-hidden flex flex-col">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-[#DDD6CA] bg-[#F1EDE5]">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-rose bg-muted">
         <div>
-          <h3 id="pm-title" class="font-editorial text-lg font-semibold text-[#1C1917] leading-tight">Pré-visualização 3D</h3>
-          <p id="pm-subtitle" class="text-[11px] text-[#57534E] tabular-nums">Dimensões e encaixe</p>
+          <h3 id="pm-title" class="font-editorial text-lg font-semibold text-ink leading-tight">Pré-visualização 3D</h3>
+          <p id="pm-subtitle" class="text-[11px] text-muted tabular-nums">Dimensões e encaixe</p>
         </div>
-        <button id="pm-close" type="button" class="ui-btn !bg-white !p-2" aria-label="Fechar pré-visualização">✕</button>
+        <button id="pm-close" type="button" class="ui-btn !p-2" aria-label="Fechar pré-visualização">✕</button>
       </div>
 
-      <div class="relative w-full h-64 bg-[#ECE7DF] flex items-center justify-center overflow-hidden border-b border-[#DDD6CA]">
+      <div class="relative w-full h-64 bg-app flex items-center justify-center overflow-hidden border-b border-rose">
         <canvas id="pm-canvas" class="w-full h-full cursor-grab active:cursor-grabbing"></canvas>
-        <div class="absolute bottom-2.5 left-3 px-2.5 py-1 rounded bg-[#FAF8F4] border border-[#DDD6CA] text-[11px] text-[#57534E] pointer-events-none">
+        <div class="absolute bottom-2.5 left-3 px-2.5 py-1 rounded-full bg-surface border border-rose text-[11px] text-muted pointer-events-none">
           Arraste para girar 360° ou use o scroll
         </div>
-        <button id="pm-autorotate" type="button" class="ui-btn active !bg-[#FAF8F4] absolute top-2.5 right-2.5 !text-[11px]">
+        <button id="pm-autorotate" type="button" class="ui-btn active absolute top-2.5 right-2.5 !text-[11px]">
           Auto-giro: ON
         </button>
       </div>
 
       <div class="p-4 space-y-3.5">
         <div class="grid grid-cols-3 gap-2 text-center tabular-nums">
-          <div class="p-2 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA]">
-            <div class="text-[11px] text-[#57534E]">Largura × Prof.</div>
-            <div id="pm-dim-wp" class="text-xs font-semibold text-[#1C1917] mt-0.5">120 × 60 cm</div>
+          <div class="p-2 rounded-[14px] bg-muted border border-rose">
+            <div class="text-[11px] text-muted">Largura × Prof.</div>
+            <div id="pm-dim-wp" class="text-xs font-semibold text-ink mt-0.5">120 × 60 cm</div>
           </div>
-          <div class="p-2 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA]">
-            <div class="text-[11px] text-[#57534E]">Altura</div>
-            <div id="pm-dim-h" class="text-xs font-semibold text-[#1C1917] mt-0.5">76 cm</div>
+          <div class="p-2 rounded-[14px] bg-muted border border-rose">
+            <div class="text-[11px] text-muted">Altura</div>
+            <div id="pm-dim-h" class="text-xs font-semibold text-ink mt-0.5">76 cm</div>
           </div>
-          <div class="p-2 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA]">
-            <div class="text-[11px] text-[#57534E]">Apoio</div>
-            <div id="pm-mount" class="text-xs font-semibold text-[#9A4221] mt-0.5">Chão</div>
+          <div class="p-2 rounded-[14px] bg-muted border border-rose">
+            <div class="text-[11px] text-muted">Apoio</div>
+            <div id="pm-mount" class="text-xs font-semibold text-accent mt-0.5">Chão</div>
           </div>
         </div>
 
         <div>
-          <div class="text-xs font-medium text-[#1C1917] mb-1.5">Escolha a cor antes de adicionar:</div>
+          <div class="text-xs font-medium text-ink mb-1.5">Escolha a cor antes de adicionar:</div>
           <div id="pm-colors" class="flex items-center gap-2 flex-wrap"></div>
         </div>
 
@@ -502,25 +508,25 @@
   </div>
 
   <!-- Modal Configuracoes da IA -->
-  <div id="ai-settings-modal" role="dialog" aria-modal="true" aria-labelledby="ai-settings-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50">
+  <div id="ai-settings-modal" role="dialog" aria-modal="true" aria-labelledby="ai-settings-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="paper-panel w-full max-w-md overflow-hidden flex flex-col">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-[#DDD6CA] bg-[#F1EDE5]">
-        <h3 id="ai-settings-title" class="font-editorial text-lg font-semibold text-[#1C1917]">Configurações da IA</h3>
-        <button id="ai-settings-close" type="button" class="ui-btn !bg-white !p-2" aria-label="Fechar configurações">✕</button>
+      <div class="flex items-center justify-between px-4 py-3 border-b border-rose bg-muted">
+        <h3 id="ai-settings-title" class="font-editorial text-lg font-semibold text-ink">Configurações da IA</h3>
+        <button id="ai-settings-close" type="button" class="ui-btn !p-2" aria-label="Fechar configurações">✕</button>
       </div>
       <div class="p-4 space-y-4 text-xs">
-        <div class="p-2.5 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA] text-[#57534E]" id="ai-key-status">
+        <div class="p-2.5 rounded-[14px] bg-muted border border-rose text-muted" id="ai-key-status">
           Verificando chave configurada.
         </div>
 
         <label class="block space-y-1">
-          <span class="font-semibold text-[#1C1917]">Chave Gemini personalizada (opcional)</span>
+          <span class="font-semibold text-ink">Chave Gemini personalizada (opcional)</span>
           <input id="ai-key-input" type="password" placeholder="Deixe vazio para usar a chave padrão" class="ui-input px-3 py-2" autocomplete="off" />
-          <span class="block text-[11px] text-[#57534E]">Salva somente neste navegador em localStorage.</span>
+          <span class="block text-[11px] text-muted">Salva somente neste navegador em localStorage.</span>
         </label>
 
         <label class="block space-y-1">
-          <span class="font-semibold text-[#1C1917]">Modelo Gemini</span>
+          <span class="font-semibold text-ink">Modelo Gemini</span>
           <select id="ai-model-select" class="ui-input px-3 py-2"></select>
         </label>
 
@@ -535,41 +541,41 @@
   </div>
 
   <!-- Modal Sincronizacao GitHub API -->
-  <div id="gh-sync-modal" role="dialog" aria-modal="true" aria-labelledby="gh-sync-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50">
+  <div id="gh-sync-modal" role="dialog" aria-modal="true" aria-labelledby="gh-sync-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 modal-backdrop">
     <div class="paper-panel w-full max-w-md overflow-hidden flex flex-col">
-      <div class="flex items-center justify-between px-4 py-3 border-b border-[#DDD6CA] bg-[#F1EDE5]">
-        <h3 id="gh-sync-title" class="font-editorial text-lg font-semibold text-[#1C1917]">Nuvem / GitHub</h3>
-        <button id="gh-sync-close" type="button" class="ui-btn !bg-white !p-2" aria-label="Fechar sincronização">✕</button>
+      <div class="flex items-center justify-between px-4 py-3 border-b border-rose bg-muted">
+        <h3 id="gh-sync-title" class="font-editorial text-lg font-semibold text-ink">Nuvem / GitHub</h3>
+        <button id="gh-sync-close" type="button" class="ui-btn !p-2" aria-label="Fechar sincronização">✕</button>
       </div>
       <div class="p-4 space-y-3.5 text-xs">
-        <div id="gh-sync-status" class="p-2.5 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA] text-[#57534E]">
+        <div id="gh-sync-status" class="p-2.5 rounded-[14px] bg-muted border border-rose text-muted">
           Verificando sincronização.
         </div>
 
-        <div class="p-2.5 rounded-[8px] bg-white border border-[#DDD6CA] space-y-1">
-          <div class="font-semibold text-[#1C1917]">Link online (GitHub Pages)</div>
-          <a href="https://joao-programador.github.io/emiliadecoracoes/" target="_blank" rel="noopener noreferrer" class="text-[#9A4221] underline break-all">https://joao-programador.github.io/emiliadecoracoes/</a>
+        <div class="p-2.5 rounded-[14px] bg-surface border border-rose space-y-1">
+          <div class="font-semibold text-ink">Link online (GitHub Pages)</div>
+          <a href="https://joao-programador.github.io/emiliadecoracoes/" target="_blank" rel="noopener noreferrer" class="text-accent underline break-all">https://joao-programador.github.io/emiliadecoracoes/</a>
         </div>
 
         <div class="grid grid-cols-2 gap-2">
-          <button id="gh-pull-now" type="button" class="ui-btn !bg-white !py-2.5">Baixar do GitHub</button>
+          <button id="gh-pull-now" type="button" class="ui-btn !py-2.5">Baixar do GitHub</button>
           <button id="gh-push-now" type="button" class="ui-btn ui-btn-primary !py-2.5">Enviar para GitHub</button>
         </div>
 
-        <label class="block space-y-1 pt-1 border-t border-[#DDD6CA]">
-          <span class="font-semibold text-[#1C1917]">Token GitHub (Fine-Grained)</span>
+        <label class="block space-y-1 pt-1 border-t border-rose">
+          <span class="font-semibold text-ink">Token GitHub (Fine-Grained)</span>
           <input id="gh-token-input" type="password" placeholder="Cole seu token aqui (salvo só neste aparelho)" class="ui-input px-3 py-2" autocomplete="off" />
-          <span class="block text-[11px] text-[#57534E]">Usado apenas para gravar state/studio_state.json via API.</span>
+          <span class="block text-[11px] text-muted">Usado apenas para gravar state/studio_state.json via API.</span>
         </label>
 
         <div class="flex items-center gap-2">
-          <button id="gh-save-token" type="button" class="ui-btn !bg-white !py-2">Salvar token</button>
+          <button id="gh-save-token" type="button" class="ui-btn !py-2">Salvar token</button>
           <button id="gh-clear-token" type="button" class="ui-btn !py-2">Limpar token</button>
           <div class="flex-1"></div>
           <button id="gh-sync-close-footer" type="button" class="ui-btn !py-2">Fechar</button>
         </div>
 
-        <ol class="list-decimal list-inside text-[11px] text-[#57534E] space-y-1 pt-2 border-t border-[#DDD6CA]">
+        <ol class="list-decimal list-inside text-[11px] text-muted space-y-1 pt-2 border-t border-rose">
           <li>No GitHub, abra Settings, Developer settings, Fine-grained tokens.</li>
           <li>Selecione apenas este repositório e marque Contents: Read and write.</li>
           <li>Copie o token gerado, cole acima e clique em Salvar token.</li>
@@ -578,10 +584,10 @@
     </div>
   </div>
 
-  <!-- Caixa de Erro Amigavel com Recuperacao (R-27) -->
-  <div id="error-box" role="alert" class="hidden fixed inset-4 z-[60] paper-panel p-6 max-w-lg m-auto h-fit border-[#DCA5A5] bg-[#FEF2F2] text-[#1C1917] space-y-3">
-    <div class="font-editorial text-lg font-semibold text-[#B91C1C]">Não foi possível abrir a cena 3D</div>
-    <p id="error-msg" class="text-xs text-[#57534E] font-mono break-words"></p>
+  <!-- Caixa de Erro Amigavel com Recuperacao -->
+  <div id="error-box" role="alert" class="hidden fixed inset-4 z-[60] paper-panel p-6 max-w-lg m-auto h-fit border-rose-strong bg-muted text-ink space-y-3">
+    <div class="font-editorial text-lg font-semibold text-error">Não foi possível abrir a cena 3D</div>
+    <p id="error-msg" class="text-xs text-muted font-mono break-words"></p>
     <button type="button" id="btn-reload-scene" class="ui-btn ui-btn-primary" onclick="location.reload()">Recarregar cena</button>
   </div>
 

@@ -187,7 +187,7 @@ export function createFpMode(deps) {
       this.syncHUDButtons();
       this.applyCameraTransform();
 
-      showToast('Modo Pessoa (1,60 m): use WASD, joystick ou arraste a tela para olhar');
+      showToast('Modo Pessoa (1,60 m): WASD anda, K catálogo, C agacha, E portas, X colisão, F mouse');
     },
 
     exit() {
@@ -239,7 +239,7 @@ export function createFpMode(deps) {
       document.getElementById('fp-btn-door').classList.toggle('active', getDoorOpen());
       const lockBtn = document.getElementById('fp-btn-lock');
       lockBtn.classList.toggle('active', this.isPointerLocked);
-      lockBtn.textContent = this.isPointerLocked ? 'Mouse Travado' : 'Mouse FPS';
+      lockBtn.textContent = this.isPointerLocked ? 'Mouse Travado (F)' : 'Mouse FPS (F)';
     },
 
     requestPointerLock() {
@@ -266,6 +266,25 @@ export function createFpMode(deps) {
       if (e.key === 'Shift') this.keys.shift = true;
       if (k === 'c' && !e.repeat) {
         this.crouching = !this.crouching;
+        this.updateHeightUI();
+      }
+      if (k === 'k' && !e.repeat) {
+        document.getElementById('fp-btn-catalog')?.click();
+      }
+      if (k === 'x' && !e.repeat) {
+        document.getElementById('fp-btn-collide')?.click();
+      }
+      if (k === 'f' && !e.repeat) {
+        this.requestPointerLock();
+      }
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault();
+        this.personHeight = Math.min(1.95, +(this.personHeight + 0.05).toFixed(2));
+        this.updateHeightUI();
+      }
+      if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        this.personHeight = Math.max(1.40, +(this.personHeight - 0.05).toFixed(2));
         this.updateHeightUI();
       }
       if (k === 'e' && !e.repeat) {
@@ -436,8 +455,8 @@ export function createFpMode(deps) {
         ctx.restore();
       }
 
-      ctx.fillStyle = '#57534E';
-      ctx.font = '600 8px sans-serif';
+      ctx.fillStyle = '#85666A';
+      ctx.font = '600 8px Inter, sans-serif';
       ctx.textAlign = 'center';
       ctx.fillText('QUINTAL', toMX((QT_WORLD.minX + QT_WORLD.maxX) * 0.5), toMY((QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5));
       ctx.fillText('BANH.', toMX(0.86), toMY(-3.15));
@@ -455,17 +474,17 @@ export function createFpMode(deps) {
       ctx.arc(px, py, 24, dirAngle - halfFov, dirAngle + halfFov);
       ctx.closePath();
       const grad = ctx.createRadialGradient(px, py, 2, px, py, 24);
-      grad.addColorStop(0, 'rgba(169, 78, 43, 0.42)');
-      grad.addColorStop(1, 'rgba(169, 78, 43, 0.02)');
+      grad.addColorStop(0, 'rgba(184, 92, 115, 0.42)');
+      grad.addColorStop(1, 'rgba(184, 92, 115, 0.02)');
       ctx.fillStyle = grad;
       ctx.fill();
 
       ctx.beginPath();
       ctx.arc(px, py, 4.2, 0, Math.PI * 2);
-      ctx.fillStyle = '#A94E2B';
+      ctx.fillStyle = '#B85C73';
       ctx.fill();
       ctx.lineWidth = 1.6;
-      ctx.strokeStyle = '#FFFFFF';
+      ctx.strokeStyle = '#FFF9F7';
       ctx.stroke();
       ctx.restore();
     },

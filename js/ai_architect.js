@@ -57,7 +57,7 @@ export const SYSTEM_INSTRUCTION = [
   '2) add_item: {type,catalogId,room,x,z,y?,rotY?,color?,scale?}',
   '3) move_item: {type,uid,room?,x?,y?,z?,rotY?,color?,scale?}',
   '4) remove_item: {type,uid}',
-  '5) paint_wall: {type,room:"quarto",wall:"all|north|south|east|west",hex:"#RRGGBB"}',
+  '5) paint_wall: {type,room:"quarto|cozinha",wall:"all|north|south|east|west|cz_all|cz_north|cz_south|cz_east|cz_west",hex:"#RRGGBB"}',
   '6) set_floor: {type,style:"mosaic|wood|concrete|porcelain"}',
   '7) set_lighting: {type,preset:"day|warm|cozy"}',
   '8) clean_clutter: {type}',
@@ -223,7 +223,7 @@ function defaultWallForRoom(room) {
 
 export function createAiArchitect(deps) {
   const {
-    THREE, CZ_WORLD, BN_WORLD, QT_WORLD, roomState, wallMats, controls,
+    THREE, CZ_WORLD, BN_WORLD, QT_WORLD, roomState, wallMats, czWallMats, controls,
     getSceneItems, pushUndo, createSceneItem, removeSceneItem,
     findSurfaceHeightAt, applyFloorStyle, applyLightPreset,
     selectItem, renderInventory, thumbGen, showToast
@@ -452,7 +452,22 @@ export function createAiArchitect(deps) {
           continue;
         }
         ensureSingleUndo();
-        if (act.wall === 'all' || !act.wall) {
+        const isKitchen = act.room === 'cozinha' || (typeof act.wall === 'string' && act.wall.startsWith('cz_'));
+        if (isKitchen && czWallMats) {
+          const wKey = typeof act.wall === 'string' ? act.wall.replace(/^cz_/, '') : 'all';
+          if (wKey === 'all' || !wKey) {
+            Object.keys(czWallMats).forEach(k => {
+              roomState.wallColors['cz_' + k] = hex;
+              czWallMats[k].color.set(hex);
+            });
+          } else if (czWallMats[wKey]) {
+            roomState.wallColors['cz_' + wKey] = hex;
+            czWallMats[wKey].color.set(hex);
+          } else {
+            warnings.push(`Parede da cozinha "${act.wall}" invalida.`);
+            continue;
+          }
+        } else if (act.wall === 'all' || !act.wall) {
           Object.keys(wallMats).forEach(k => {
             roomState.wallColors[k] = hex;
             wallMats[k].color.set(hex);

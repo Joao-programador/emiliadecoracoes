@@ -299,7 +299,7 @@ export function createPreviewModal(THREE, buildModel, onAddItem) {
         const sw = document.createElement('button');
         sw.type = 'button';
         sw.setAttribute('aria-label', `Cor ${hex}`);
-        sw.className = 'swatch w-6 h-6 rounded-full border border-[#7A736A] cursor-pointer transition' + (hex.toLowerCase() === this.selectedColor.toLowerCase() ? ' active' : '');
+        sw.className = 'swatch w-6 h-6 cursor-pointer' + (hex.toLowerCase() === this.selectedColor.toLowerCase() ? ' active' : '');
         sw.style.background = hex;
         sw.onclick = () => {
           this.selectedColor = hex;

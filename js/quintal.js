@@ -129,43 +129,31 @@ export function createQuintal(THREE, options = {}) {
 
     const tileTopPx = Math.round((1 - tileLimitY / wallHeight) * h);
 
-    // 1. Faixa superior de reboco escurecido e mofo
-    ctx.fillStyle = "#5b5e58";
+    // 1. Faixa superior de reboco limpo e claro (sem mofo ou manchas)
+    ctx.fillStyle = "#ece9e2";
     ctx.fillRect(0, 0, w, tileTopPx + 14);
-    bctx.fillStyle = "#888888";
+    bctx.fillStyle = "#909090";
     bctx.fillRect(0, 0, w, tileTopPx + 14);
 
-    for (let i = 0; i < 420; i++) {
+    for (let i = 0; i < 220; i++) {
       const rx = rand() * w;
-      const ry = rand() * (tileTopPx + 22);
-      const rad = 8 + rand() * 55;
-      const tone = Math.floor(24 + rand() * 68);
-      const alpha = 0.14 + rand() * 0.34;
-      ctx.fillStyle = `rgba(${tone}, ${tone + 3}, ${tone - 2}, ${alpha})`;
+      const ry = rand() * (tileTopPx + 10);
+      const rad = 10 + rand() * 44;
+      const lum = 228 + Math.floor((rand() - 0.5) * 14);
+      ctx.fillStyle = `rgba(${lum}, ${lum - 2}, ${lum - 6}, ${0.08 + rand() * 0.1})`;
       ctx.beginPath();
       ctx.arc(rx, ry, rad, 0, Math.PI * 2);
       ctx.fill();
 
-      const bt = Math.floor(70 + rand() * 110);
-      bctx.fillStyle = `rgba(${bt}, ${bt}, ${bt}, 0.28)`;
+      const bt = Math.floor(132 + rand() * 24);
+      bctx.fillStyle = `rgba(${bt}, ${bt}, ${bt}, 0.18)`;
       bctx.beginPath();
       bctx.arc(rx, ry, rad * 0.7, 0, Math.PI * 2);
       bctx.fill();
     }
 
-    // Manchas brancas de salitre/cal na faixa mofada
-    for (let i = 0; i < 65; i++) {
-      const rx = rand() * w;
-      const ry = tileTopPx * (0.25 + rand() * 0.75);
-      const rad = 6 + rand() * 24;
-      ctx.fillStyle = `rgba(182, 185, 178, ${0.12 + rand() * 0.22})`;
-      ctx.beginPath();
-      ctx.arc(rx, ry, rad, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // 2. Área azulejada (azulejo retangular vertical ~0.33m x 0.48m)
-    ctx.fillStyle = "#c9cbca";
+    // 2. Área azulejada limpa (azulejo retangular vertical ~0.33m x 0.48m)
+    ctx.fillStyle = "#e6e6e3";
     ctx.fillRect(0, tileTopPx, w, h - tileTopPx);
     bctx.fillStyle = "#d8d8d8";
     bctx.fillRect(0, tileTopPx, w, h - tileTopPx);
@@ -176,29 +164,28 @@ export function createQuintal(THREE, options = {}) {
     const colPx = w / cols;
     const rowPx = (tileH / wallHeight) * h;
 
-    // Veios cinza-escuro verticais característicos do azulejo das fotos
+    // Veios sutis claros do azulejo limpo
     for (let r = 0; tileTopPx + r * rowPx < h; r++) {
       const y0 = tileTopPx + r * rowPx;
       const y1 = Math.min(h, y0 + rowPx);
       for (let c = 0; c < cols; c++) {
         const x0 = c * colPx;
-        const baseLum = 194 + Math.floor((rand() - 0.5) * 14);
-        ctx.fillStyle = `rgb(${baseLum}, ${baseLum + 1}, ${baseLum})`;
+        const baseLum = 226 + Math.floor((rand() - 0.5) * 8);
+        ctx.fillStyle = `rgb(${baseLum}, ${baseLum - 1}, ${baseLum - 3})`;
         ctx.fillRect(x0 + 2, y0 + 2, colPx - 4, y1 - y0 - 4);
 
-        // Veios finos rajados
-        const streakCount = 16 + Math.floor(rand() * 14);
+        const streakCount = 8 + Math.floor(rand() * 6);
         for (let s = 0; s < streakCount; s++) {
           const sx = x0 + 6 + rand() * (colPx - 12);
           const sy = y0 + 6 + rand() * (y1 - y0 - 12);
-          const len = 18 + rand() * 75;
-          const slant = (rand() - 0.5) * 16;
-          ctx.strokeStyle = `rgba(105, 110, 112, ${0.14 + rand() * 0.24})`;
-          ctx.lineWidth = 0.8 + rand() * 1.6;
+          const len = 18 + rand() * 65;
+          const slant = (rand() - 0.5) * 14;
+          ctx.strokeStyle = `rgba(170, 170, 166, ${0.10 + rand() * 0.14})`;
+          ctx.lineWidth = 0.7 + rand() * 1.1;
           ctx.beginPath();
           ctx.moveTo(sx, sy);
           ctx.quadraticCurveTo(
-            sx + slant * 0.5 + (rand() - 0.5) * 10,
+            sx + slant * 0.5 + (rand() - 0.5) * 8,
             sy + len * 0.5,
             sx + slant,
             Math.min(y1 - 4, sy + len)
@@ -208,11 +195,11 @@ export function createQuintal(THREE, options = {}) {
       }
     }
 
-    // Rejuntes verticais e horizontais
-    ctx.strokeStyle = "#4d504c";
-    ctx.lineWidth = 3;
-    bctx.strokeStyle = "#282828";
-    bctx.lineWidth = 4;
+    // Rejuntes limpos e neutros
+    ctx.strokeStyle = "#b8b5ad";
+    ctx.lineWidth = 2.5;
+    bctx.strokeStyle = "#3a3a3a";
+    bctx.lineWidth = 3.5;
 
     for (let c = 0; c <= cols; c++) {
       const x = c * colPx;
@@ -237,63 +224,9 @@ export function createQuintal(THREE, options = {}) {
       bctx.stroke();
     }
 
-    // Pátina / umidade nos rejuntes superiores e rodapé
-    for (let i = 0; i < 38; i++) {
-      const x = rand() * w;
-      const y = tileTopPx + rand() * 55;
-      const rad = 6 + rand() * 20;
-      ctx.fillStyle = `rgba(74, 78, 60, ${0.14 + rand() * 0.22})`;
-      ctx.beginPath();
-      ctx.arc(x, y, rad, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    const gradBottom = ctx.createLinearGradient(0, h - 75, 0, h);
-    gradBottom.addColorStop(0, "rgba(45, 48, 40, 0)");
-    gradBottom.addColorStop(1, "rgba(40, 44, 36, 0.34)");
-    ctx.fillStyle = gradBottom;
-    ctx.fillRect(0, h - 75, w, 75);
-
-    // 3. Detalhe fiel da parede leste: azulejo faltando / reboco com musgo atrás da torneira
-    if (includeFaucetPatch) {
-      const px0 = Math.round((0.06 / spanWidth) * w);
-      const px1 = Math.round((0.4 / spanWidth) * w);
-      const py0 = Math.round((1 - 1.38 / wallHeight) * h);
-      const py1 = Math.round((1 - 0.88 / wallHeight) * h);
-
-      ctx.fillStyle = "#5c605a";
-      ctx.fillRect(px0, py0, px1 - px0, py1 - py0);
-      bctx.fillStyle = "#484848";
-      bctx.fillRect(px0, py0, px1 - px0, py1 - py0);
-
-      for (let i = 0; i < 160; i++) {
-        const rx = px0 + rand() * (px1 - px0);
-        const ry = py0 + rand() * (py1 - py0);
-        const rad = 4 + rand() * 18;
-        const isMoss = rand() < 0.28;
-        ctx.fillStyle = isMoss
-          ? `rgba(76, 86, 48, ${0.25 + rand() * 0.35})`
-          : `rgba(${48 + Math.floor(rand() * 75)}, ${50 + Math.floor(rand() * 75)}, ${48 + Math.floor(rand() * 70)}, ${0.25 + rand() * 0.4})`;
-        ctx.beginPath();
-        ctx.arc(rx, ry, rad, 0, Math.PI * 2);
-        ctx.fill();
-
-        bctx.fillStyle = `rgba(${30 + Math.floor(rand() * 90)}, ${30 + Math.floor(rand() * 90)}, ${30 + Math.floor(rand() * 90)}, 0.45)`;
-        bctx.beginPath();
-        bctx.arc(rx, ry, rad * 0.8, 0, Math.PI * 2);
-        bctx.fill();
-      }
-    }
-
-    // 4. Pequena quebra de argamassa acima da tomada na parede leste
-    if (includeOutletChip) {
-      const cx = Math.round((0.92 / spanWidth) * w);
-      const cy = Math.round((1 - 1.13 / wallHeight) * h);
-      ctx.fillStyle = "#585b52";
-      ctx.beginPath();
-      ctx.ellipse(cx + 8, cy, 24, 15, -0.2, 0, Math.PI * 2);
-      ctx.fill();
-    }
+    // Acabamento sutil no encontro com o reboco superior
+    ctx.fillStyle = "#d5d1c8";
+    ctx.fillRect(0, tileTopPx - 2, w, 4);
 
     const colorTex = trackTex(new THREE.CanvasTexture(colorCanvas));
     colorTex.colorSpace = THREE.SRGBColorSpace;
