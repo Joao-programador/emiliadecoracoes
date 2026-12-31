@@ -1044,7 +1044,8 @@ function syncInspector() {
 
   const sc = Math.round(it.scale * 100);
   document.getElementById('insp-scale').value = Math.min(300, Math.max(25, sc));
-  document.getElementById('insp-scale-num').value = sc;
+  const scaleNumEl = document.getElementById('insp-scale-num');
+  if (scaleNumEl) scaleNumEl.value = sc;
   updateInspectorDims();
 
   const pal = it.meta.isLight ? LIGHT_PALETTE : COLOR_PALETTE;
@@ -1130,7 +1131,8 @@ function updateInspectorDims() {
   if (!selectedItem) return;
   const it = selectedItem;
   const cm = (v) => Math.round(v * it.scale * 100);
-  document.getElementById('insp-dims').textContent =
+  const dimsEl = document.getElementById('insp-dims');
+  if (dimsEl) dimsEl.textContent =
     `Medidas: ${cm(it.meta.w)} × ${cm(it.meta.d)} × ${cm(it.meta.h)} cm (largura × profundidade × altura)`;
 }
 
@@ -1141,7 +1143,8 @@ function applyInspectorScale(pct) {
   selectedItem.scale = sc;
   selectedItem.group.scale.setScalar(sc);
   document.getElementById('insp-scale').value = Math.min(300, Math.max(25, clamped));
-  document.getElementById('insp-scale-num').value = Math.round(clamped);
+  const scaleNumEl2 = document.getElementById('insp-scale-num');
+  if (scaleNumEl2) scaleNumEl2.value = Math.round(clamped);
   updateInspectorDims();
   updateGizmo();
   markShadowsDirty();
@@ -2105,6 +2108,23 @@ document.getElementById('btn-undo').onclick = () => performUndo();
 document.getElementById('btn-redo')?.addEventListener('click', () => performRedo());
 document.getElementById('fp-btn-undo')?.addEventListener('click', () => performUndo());
 document.getElementById('fp-btn-redo')?.addEventListener('click', () => performRedo());
+// Salvamento automático: F5 ou fechar a aba não perde mais o layout.
+// Grava no navegador a cada poucos segundos se algo mudou, e ao sair da página.
+let lastAutoSaveJson = '';
+function autoSaveLayout() {
+  try {
+    const json = JSON.stringify(getSnapshot());
+    if (json === lastAutoSaveJson) return;
+    lastAutoSaveJson = json;
+    localStorage.setItem(STORAGE_KEY, json);
+  } catch { /* navegador sem espaço/permissão: ignora */ }
+}
+setInterval(autoSaveLayout, 4000);
+window.addEventListener('beforeunload', autoSaveLayout);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') autoSaveLayout();
+});
+
 document.getElementById('btn-save').onclick = () => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getSnapshot()));

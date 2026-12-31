@@ -8,7 +8,7 @@ export const VALID_CATS = [
   'bath_laundry', 'wall', 'decor', 'lighting', 'tech', 'extras'
 ];
 export const VALID_PLACEMENTS = ['floor', 'wall', 'tabletop', 'ceiling'];
-export const VALID_ARCHETYPES = ['box', 'table', 'cabinet', 'shelf', 'chair', 'sofa', 'lamp', 'plant', 'rug'];
+export const VALID_ARCHETYPES = ['box', 'table', 'cabinet', 'shelf', 'chair', 'sofa', 'lamp', 'plant', 'rug', 'hammock'];
 export const VALID_MATERIAL_PRESETS = ['mdf_fosco', 'wood', 'fabric', 'metal', 'glass', 'rug', 'ceramic'];
 
 function clamp(v, min, max, fallback) {
@@ -34,6 +34,36 @@ function toSlug(text) {
 
 function isValidHex(hex) {
   return typeof hex === 'string' && /^#[0-9a-fA-F]{6}$/.test(hex.trim());
+}
+
+// Peças compostas: a IA monta objetos novos com primitivas simples.
+// Tudo é limitado aqui pra peça maluca não virar monstro nem travar o app.
+export function normalizeParts(rawParts) {
+  if (!Array.isArray(rawParts)) return undefined;
+  const parts = [];
+  for (const p of rawParts.slice(0, 40)) {
+    if (!p || typeof p !== 'object') continue;
+    const shape = ['box', 'cyl', 'sphere'].includes(p.shape) ? p.shape : 'box';
+    const num = (v, min, max, fb) => {
+      const n = Number(v);
+      return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fb;
+    };
+    parts.push({
+      shape,
+      w: round2(num(p.w, 0.01, 3.0, 0.2)),
+      d: round2(num(p.d, 0.01, 3.0, 0.2)),
+      h: round2(num(p.h, 0.01, 3.0, 0.2)),
+      x: round2(num(p.x, -2.0, 2.0, 0)),
+      y: round2(num(p.y, -0.5, 3.0, 0.1)),
+      z: round2(num(p.z, -2.0, 2.0, 0)),
+      rx: round2(num(p.rx, -Math.PI, Math.PI, 0)),
+      ry: round2(num(p.ry, -Math.PI, Math.PI, 0)),
+      rz: round2(num(p.rz, -Math.PI, Math.PI, 0)),
+      color: isValidHex(p.color) ? p.color.trim().toLowerCase() : undefined,
+      preset: VALID_MATERIAL_PRESETS.includes(p.preset) ? p.preset : undefined
+    });
+  }
+  return parts.length ? parts : undefined;
 }
 
 export function normalizeCustomItem(raw, existingIds = new Set()) {
@@ -93,6 +123,8 @@ export function normalizeCustomItem(raw, existingIds = new Set()) {
     isSurface,
     isCustom: true
   };
+  const parts = normalizeParts(raw.parts);
+  if (parts) item.parts = parts;
   if (surfaceHeight !== undefined) item.surfaceHeight = surfaceHeight;
   if (defaultY !== undefined) item.defaultY = defaultY;
   return item;
@@ -188,6 +220,24 @@ export function buildCustomArchetypeModel(ctx, meta) {
   const zCenter = isWall ? d * 0.5 : 0;
   const yBase = isWall ? -h * 0.5 : 0;
   const yCenter = isWall ? 0 : h * 0.5;
+
+  if (Array.isArray(meta.parts) && meta.parts.length) {
+    for (const p of meta.parts) {
+      const mat = p.preset === 'wood' ? mkPbr('wood', p.color || colorHex, { tint: !p.color })
+        : p.preset === 'fabric' ? mkPbr('fabric', p.color || colorHex, { tint: !p.color })
+        : p.preset === 'metal' ? mkPbr('metal', p.color || colorHex, { tint: !p.color, roughness: 0.34, metalness: 0.78 })
+        : p.preset === 'glass' ? mkMat(p.color || colorHex, 0.12, 0.15, !p.color)
+        : mkMat(p.color || colorHex, 0.62, 0.03, !p.color);
+      if (p.shape === 'cyl') {
+        addCyl(p.w / 2, p.w / 2, p.h, 14, p.x, p.y, p.z, mat, p.rx, p.ry, p.rz);
+      } else if (p.shape === 'sphere') {
+        addSphere(p.w / 2, 14, p.x, p.y, p.z, mat, 1, Math.max(0.2, p.h / Math.max(0.01, p.w)), Math.max(0.2, p.d / Math.max(0.01, p.w)));
+      } else {
+        addRoundedBox(p.w, p.h, p.d, Math.min(0.015, p.w * 0.2, p.h * 0.2, p.d * 0.2), 2, p.x, p.y, p.z, mat, p.rx, p.ry, p.rz);
+      }
+    }
+    return;
+  }
 
   switch (arch) {
     case 'rug': {
@@ -356,6 +406,47 @@ export function buildCustomArchetypeModel(ctx, meta) {
         const lSize = Math.min(w, d) * 0.24;
         addSphere(lSize, 10, Math.cos(ang) * rOff, ly, zCenter + Math.sin(ang) * rOff, i % 2 === 0 ? mats.leafMat1 : mats.leafMat2, 1.15, 0.55, 1.15);
       }
+      break;
+    }
+
+    case 'hammock': {
+      // Rede de balanço suspensa: tecido curvado (barriga no meio) + cordas
+      // convergindo pras pontas, que ficam na altura de amarrar na parede.
+      const fab = mkPbr('fabric', colorHex, { tint: true });
+      fab.side = 2; // DoubleSide: tecido visto dos dois lados
+      const topY = h;              // altura das pontas (amarração)
+      const bellyY = h * 0.42;     // fundo da barriga
+      const halfW = w * 0.5;
+      const fabricHalf = halfW * 0.72;
+      const segs = 14;
+      for (let i = 0; i < segs; i++) {
+        const t0 = i / segs, t1 = (i + 1) / segs;
+        const x0 = -fabricHalf + t0 * fabricHalf * 2;
+        const x1 = -fabricHalf + t1 * fabricHalf * 2;
+        const y0 = bellyY + (topY - bellyY) * Math.pow(Math.abs(x0) / fabricHalf, 2.2);
+        const y1 = bellyY + (topY - bellyY) * Math.pow(Math.abs(x1) / fabricHalf, 2.2);
+        const segLen = Math.hypot(x1 - x0, y1 - y0) + 0.01;
+        const ang = Math.atan2(y1 - y0, x1 - x0);
+        // largura do tecido também fecha nas pontas (rede gathered)
+        const widthHere = d * (0.35 + 0.65 * Math.cos((Math.abs((x0 + x1) / 2) / fabricHalf) * Math.PI * 0.5));
+        addBox(segLen, 0.018, widthHere, (x0 + x1) / 2, (y0 + y1) / 2, 0, fab, 0, 0, ang);
+      }
+      // cordas das pontas do tecido até os pontos de amarração
+      [-1, 1].forEach(side => {
+        const anchorX = side * halfW;
+        const fabricX = side * fabricHalf;
+        const fabricY = topY;
+        for (let i = -2; i <= 2; i++) {
+          const z0 = i * d * 0.09;
+          const len = Math.hypot(anchorX - fabricX, z0);
+          const rope = addCyl(0.006, 0.006, len, 6, (anchorX + fabricX) / 2, fabricY, z0 / 2, warmWood);
+          if (rope) {
+            rope.rotation.z = Math.PI / 2;
+            rope.rotation.y = Math.atan2(z0, anchorX - fabricX) * side;
+          }
+        }
+        addSphere(0.022, 10, anchorX, topY, 0, darkMetal);
+      });
       break;
     }
 

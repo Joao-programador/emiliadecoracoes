@@ -49,7 +49,8 @@ export const SYSTEM_INSTRUCTION = [
   '- banheiro: X [0.41, 1.31], Z [-4.19, -1.99], piso 0.12, teto 2.47',
   '- quintal: X [-1.66, 0.05], Z [-3.92, -2.00], piso -0.025, teto 2.425',
   'Acoes permitidas em actions:',
-  '1) create_catalog_item: {type,name,cat,placement,w,d,h,defaultColor,archetype,materialPreset,isSurface,surfaceHeight,isLight,spawnNow,room,x,z}',
+  '1) create_catalog_item: {type,name,cat,placement,w,d,h,defaultColor,archetype,materialPreset,isSurface,surfaceHeight,isLight,spawnNow,room,x,z,parts?}',
+  '   parts (objeto composto, ate 40 pecas): [{shape:"box|cyl|sphere",w,d,h,x,y,z,rx?,ry?,rz?,color?,preset?}] em metros, origem no centro do objeto, y = altura do centro da peca a partir do piso. Use parts quando o objeto pedido nao cabe em nenhum archetype: monte a forma real peca a peca (ex.: balanco = tabua box + 2 cordas cyl finas inclinadas; escada = 2 laterais box inclinadas rz + degraus box; varal = fio cyl horizontal rz=1.57 + roupas box finas penduradas).',
   '   cat: ' + VALID_CATS.join('|'),
   '   placement: ' + VALID_PLACEMENTS.join('|'),
   '   archetype: ' + VALID_ARCHETYPES.join('|'),
@@ -63,6 +64,9 @@ export const SYSTEM_INSTRUCTION = [
   '8) clean_clutter: {type}',
   'IDs populares existentes: ' + CURATED_CATALOG_HINTS.join(', '),
   'Se o usuario pedir um movel que nao esta na lista ou muito especifico, use create_catalog_item com spawnNow:true.',
+  'REGRA DE HONESTIDADE: nunca renomeie um objeto existente para fingir que e outra coisa (ex.: sofa chamado de rede). Se o pedido nao existe no catalogo, crie com create_catalog_item usando o archetype cuja FORMA mais se aproxima do objeto real.',
+  'Mapa de formas: rede de balanco/rede suspensa = archetype hammock (placement floor, w = distancia entre as paredes, d = 0.9, h = 1.15, materialPreset fabric); balanco de pendurar = hammock; cama = sofa nao, use box baixo e largo ou add_item de cama existente.',
+  'Para rede no quintal de parede a parede: room quintal, x = -0.80 (centro do quintal), z = -2.95, w = 1.65, rotY = 0.',
   'Use frases curtas e diretas em portugues natural, sem travessoes.'
 ].join('\n');
 
