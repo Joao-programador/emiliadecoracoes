@@ -47,7 +47,7 @@
       <button type="button" class="cam-btn ui-btn !px-2.5 !py-1.5 !text-[11px]" data-cam="top">Planta</button>
     </nav>
 
-    <div class="paper-panel p-1 flex items-center gap-1 overflow-x-auto min-w-0 max-w-full custom-scroll pointer-events-auto" style="touch-action: pan-x;">
+    <div id="header-actions" class="paper-panel p-1 flex items-center gap-1 overflow-x-auto min-w-0 max-w-full custom-scroll pointer-events-auto" style="touch-action: pan-x;">
       <button id="btn-fp-mode" type="button" class="ui-btn ui-btn-primary !px-3 !py-1.5" title="Entrar na visão em primeira pessoa (1,60 m), tecla V">
         <svg class="w-3.5 h-3.5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
           <circle cx="12" cy="5" r="2.2" />
@@ -420,7 +420,7 @@
 
   <!-- Dica discreta -->
   <div id="hint-bar" class="fixed bottom-3 right-3 z-20 paper-panel px-3.5 py-1.5 text-[11px] text-muted pointer-events-none hidden md:block">
-    Clique em um móvel para mover ou girar. Tecla R gira, Del exclui.
+    <span class="hint-desktop">Clique em um móvel para mover ou girar. Tecla R gira, Del exclui.</span><span class="hint-touch">Toque num móvel para mover. Arraste para girar a câmera, pinçe para aproximar.</span>
   </div>
 
   <!-- Toast de feedback -->
