@@ -668,3 +668,12 @@ input[type="range"] {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Logo flutuando sem cartão; hambúrguer em botão redondo ao lado */
+.brand-block { padding: 2px 4px; }
+.brand-hamburger {
+  margin-top: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}

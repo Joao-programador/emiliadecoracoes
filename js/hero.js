@@ -7,6 +7,11 @@
   if (!hero) return;
 
   var force = /[?&]hero=1\b/.test(location.search);
+  // Ctrl+F5 / recarregar a página também mostra a hero de novo
+  try {
+    var nav = performance.getEntriesByType('navigation')[0];
+    if (nav && nav.type === 'reload') force = true;
+  } catch (e) { /* ignora */ }
   var seen = false;
   try { seen = localStorage.getItem(KEY) === '1'; } catch (e) { /* sem storage, mostra */ }
 
