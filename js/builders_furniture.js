@@ -98,23 +98,22 @@ function addMirrorMat(ctx) {
 }
 
 function addDarkGlassMat(ctx) {
-  return new ctx.THREE.MeshPhysicalMaterial({
+  return new ctx.THREE.MeshStandardMaterial({
     color: 0x26313d,
-    roughness: 0.08,
-    metalness: 0.12,
+    roughness: 0.12,
+    metalness: 0.22,
     transparent: true,
-    opacity: 0.56,
-    transmission: 0.25,
+    opacity: 0.54,
   });
 }
 
 function addFrostMat(ctx) {
-  return new ctx.THREE.MeshPhysicalMaterial({
+  return new ctx.THREE.MeshStandardMaterial({
     color: 0xeef2f6,
     roughness: 0.35,
-    metalness: 0.0,
+    metalness: 0.04,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.68,
   });
 }
 
@@ -2514,12 +2513,12 @@ function buildOpenRack(ctx, recipe) {
   if (variant === 'water_jug') {
     const fMat = ctx.mkMat(ctx.colorHex, 0.45, 0.08, true);
     const standH = h * 0.62;
-    const jugMat = new ctx.THREE.MeshPhysicalMaterial({
+    const jugMat = new ctx.THREE.MeshStandardMaterial({
       color: 0x3b82f6,
-      roughness: 0.12,
-      metalness: 0.0,
+      roughness: 0.18,
+      metalness: 0.06,
       transparent: true,
-      opacity: 0.7,
+      opacity: 0.68,
     });
     // White pedestal stand
     rbox(ctx, w * 0.88, 0.028, d * 0.88, 0.008, 2, 0, 0.014, 0, fMat);

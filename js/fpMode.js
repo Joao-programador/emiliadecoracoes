@@ -8,7 +8,8 @@ export function createFpMode(deps) {
     THREE, canvas, camera, controls, sidebar,
     CZ_WORLD, BN_WORLD, QT_WORLD, roomState,
     getSceneItems, getDoorOpen, getSidebarOpen, setSidebarOpen,
-    clearCamAnim, selectItem, showToast
+    clearCamAnim, selectItem, showToast,
+    shouldStartLook, onShortEmptyClick
   } = deps;
 
   const fpMode = {
@@ -33,6 +34,9 @@ export function createFpMode(deps) {
     lookPointerId: null,
     lastLookX: 0,
     lastLookY: 0,
+    lookStartX: 0,
+    lookStartY: 0,
+    lookDidDrag: false,
     isPointerLocked: false,
     savedOrbit: null,
     savedSidebarOpen: true,
@@ -159,6 +163,7 @@ export function createFpMode(deps) {
         setSidebarOpen(false);
         sidebar.classList.add('-translate-x-[120%]');
       }
+      sidebar.classList.remove('fp-sidebar-open');
       document.querySelector('header').classList.add('hidden');
       document.getElementById('hint-bar').classList.add('hidden');
       document.getElementById('fp-hud').classList.remove('hidden');
@@ -197,6 +202,7 @@ export function createFpMode(deps) {
       document.getElementById('fp-hud').classList.add('hidden');
       document.querySelector('header').classList.remove('hidden');
       document.getElementById('hint-bar').classList.remove('hidden');
+      sidebar.classList.remove('fp-sidebar-open');
 
       if (this.savedSidebarOpen) {
         setSidebarOpen(true);
@@ -493,6 +499,12 @@ export function createFpMode(deps) {
         this.syncHUDButtons();
       };
       document.getElementById('fp-btn-lock').onclick = () => this.requestPointerLock();
+      document.getElementById('fp-btn-catalog')?.addEventListener('click', () => {
+        const nextOpen = !getSidebarOpen();
+        setSidebarOpen(nextOpen);
+        sidebar.classList.toggle('-translate-x-[120%]', !nextOpen);
+        sidebar.classList.toggle('fp-sidebar-open', nextOpen);
+      });
 
       window.addEventListener('keyup', (e) => {
         if (this.active) this.handleKeyUp(e);
@@ -516,9 +528,13 @@ export function createFpMode(deps) {
       canvas.addEventListener('pointerdown', (e) => {
         if (!this.active || this.isPointerLocked) return;
         if (e.pointerId === this.joyPointerId) return;
+        if (shouldStartLook && !shouldStartLook(e)) return;
         this.lookPointerId = e.pointerId;
         this.lastLookX = e.clientX;
         this.lastLookY = e.clientY;
+        this.lookStartX = e.clientX;
+        this.lookStartY = e.clientY;
+        this.lookDidDrag = false;
       });
 
       window.addEventListener('pointermove', (e) => {
@@ -528,13 +544,20 @@ export function createFpMode(deps) {
         const dy = e.clientY - this.lastLookY;
         this.lastLookX = e.clientX;
         this.lastLookY = e.clientY;
+        if (Math.hypot(e.clientX - this.lookStartX, e.clientY - this.lookStartY) > 6) {
+          this.lookDidDrag = true;
+        }
         const sens = 0.0048;
         this.yaw += dx * sens;
         this.pitch = THREE.MathUtils.clamp(this.pitch + dy * sens, -1.38, 1.38);
       });
 
       const endLook = (e) => {
-        if (e.pointerId === this.lookPointerId) this.lookPointerId = null;
+        if (e.pointerId === this.lookPointerId) {
+          const wasShortClick = !this.lookDidDrag && e.type === 'pointerup';
+          this.lookPointerId = null;
+          if (wasShortClick && onShortEmptyClick) onShortEmptyClick();
+        }
       };
       window.addEventListener('pointerup', endLook);
       window.addEventListener('pointercancel', endLook);

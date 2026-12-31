@@ -15,7 +15,8 @@ import { buildBedroomArchitecture, createCozinha, createBanheiro } from './rooms
 import { createQuintal } from './quintal.js';
 import {
   CATALOG, getMeta, getAllCatalogIds, getCustomItems,
-  registerCustomItem, removeCustomItemById, hydrateCustomCatalog
+  registerCustomItem, removeCustomItemById, hydrateCustomCatalog,
+  SUBGROUPS_BY_MOUNT, getCatalogSubgroup
 } from './catalog.js';
 import {
   loadCustomCatalog, saveCustomCatalog,
@@ -31,14 +32,32 @@ import { createGithubSyncUi } from './github_sync.js';
 // 1. RENDERER, CENA, CÂMERA E CONTROLES
 // =============================================================================
 const canvas = document.getElementById('viewport');
+const PERF_MODE_STORAGE = 'minha_casa_3d_perf_mode';
+let perfMode = (() => {
+  try { return localStorage.getItem(PERF_MODE_STORAGE) === 'high' ? 'high' : 'balanced'; }
+  catch { return 'balanced'; }
+})();
+
+const getTargetPixelRatio = () => {
+  const dpr = window.devicePixelRatio || 1;
+  if (perfMode === 'high') return Math.min(dpr, 2);
+  return Math.min(dpr, window.innerWidth < 768 ? 1.15 : 1.35);
+};
+
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(getTargetPixelRatio());
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
+renderer.shadowMap.needsUpdate = true;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
+
+function markShadowsDirty() {
+  renderer.shadowMap.needsUpdate = true;
+}
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#ECE7DF');
@@ -64,16 +83,15 @@ scene.add(ambLight, hemiLight);
 
 const ceilingPoint = new THREE.PointLight('#f8fbff', 3.4, 9.5, 1.45);
 ceilingPoint.position.set(0, ROOM_H - 0.14, 0);
-ceilingPoint.castShadow = true;
-ceilingPoint.shadow.mapSize.set(1024, 1024);
-ceilingPoint.shadow.bias = -0.0015;
+ceilingPoint.castShadow = false;
 scene.add(ceilingPoint);
 
 const doorFill = new THREE.DirectionalLight('#fff6ea', 0.88);
 doorFill.position.set(-4.5, 6.5, 1.5);
 doorFill.target.position.set(0, 0, 0.6);
 doorFill.castShadow = true;
-doorFill.shadow.mapSize.set(2048, 2048);
+const initialShadowSize = perfMode === 'high' ? 2048 : 1024;
+doorFill.shadow.mapSize.set(initialShadowSize, initialShadowSize);
 doorFill.shadow.camera.left = -6.5;
 doorFill.shadow.camera.right = 6.5;
 doorFill.shadow.camera.top = 6.5;
@@ -271,6 +289,7 @@ function createSceneItem(cfg, recordUndo = false) {
 
   itemsGroup.add(group);
   sceneItems.push(item);
+  markShadowsDirty();
   refreshSceneList();
   return item;
 }
@@ -278,10 +297,12 @@ function createSceneItem(cfg, recordUndo = false) {
 function removeSceneItem(item, recordUndo = true) {
   if (!item) return;
   if (recordUndo) pushUndo();
+  if (carryingItem && carryingItem.uid === item.uid) stopCarry(false);
   itemsGroup.remove(item.group);
   disposeObject3D(item.group);
   sceneItems = sceneItems.filter(i => i.uid !== item.uid);
   if (selectedItem && selectedItem.uid === item.uid) selectItem(null);
+  markShadowsDirty();
   refreshSceneList();
 }
 
@@ -429,6 +450,8 @@ let dragOffset = new THREE.Vector3();
 let dragDidMove = false;
 let rotStartAngle = 0;
 let itemStartRotY = 0;
+let carryingItem = null;
+let fpHitItemThisDown = false;
 
 function setPointer(ev) {
   const rect = canvas.getBoundingClientRect();
@@ -440,23 +463,301 @@ function snapVal(v) {
   return snapEnabled ? Math.round(v * 10) / 10 : v;
 }
 
-function findSurfaceHeightAt(x, z, excludeUid) {
+function getSurfaceTiers(item) {
+  if (Array.isArray(item.meta?.surfaceHeights) && item.meta.surfaceHeights.length > 0) {
+    return item.meta.surfaceHeights;
+  }
+  return [item.meta?.surfaceHeight ?? (item.placement === 'wall' ? 0 : 0.75)];
+}
+
+function clampLocalToSurface(other, lx, lz, pad = 0.04) {
+  const halfW = Math.max(0.02, other.meta.w * 0.5 * other.scale - pad);
+  const clampedLx = THREE.MathUtils.clamp(lx, -halfW, halfW);
+  if (other.placement === 'wall') {
+    const minZ = Math.min(other.meta.d * 0.35 * other.scale, pad);
+    const maxZ = Math.max(minZ, other.meta.d * other.scale - pad);
+    return { lx: clampedLx, lz: THREE.MathUtils.clamp(lz, minZ, maxZ) };
+  }
+  const halfD = Math.max(0.02, other.meta.d * 0.5 * other.scale - pad);
+  return { lx: clampedLx, lz: THREE.MathUtils.clamp(lz, -halfD, halfD) };
+}
+
+function localToWorldXZ(other, lx, lz) {
+  const cos = Math.cos(other.group.rotation.y);
+  const sin = Math.sin(other.group.rotation.y);
+  return {
+    x: other.group.position.x + lx * cos + lz * sin,
+    z: other.group.position.z - lx * sin + lz * cos
+  };
+}
+
+function findSurfaceHeightAt(x, z, excludeUid, preferredY = null) {
   const baseFloorY = getFloorYAt(x, z, CZ_WORLD, BN_WORLD, QT_WORLD);
-  let topY = baseFloorY;
+  let bestY = baseFloorY;
+  let bestDist = preferredY !== null ? Math.abs(baseFloorY - preferredY) : Infinity;
+
   for (const other of sceneItems) {
-    if (other.uid === excludeUid || !other.meta.isSurface) continue;
-    const dx = Math.abs(x - other.group.position.x);
-    const dz = Math.abs(z - other.group.position.z);
-    const cos = Math.abs(Math.cos(other.group.rotation.y));
-    const sin = Math.abs(Math.sin(other.group.rotation.y));
-    const halfX = (other.meta.w * cos + other.meta.d * sin) * 0.5 * other.scale;
-    const halfZ = (other.meta.w * sin + other.meta.d * cos) * 0.5 * other.scale;
-    if (dx <= halfX && dz <= halfZ) {
-      const sh = other.meta.surfaceHeight ?? 0.75;
-      topY = Math.max(topY, other.group.position.y + sh * other.scale);
+    if (other.uid === excludeUid || !other.meta?.isSurface || !other.group.visible) continue;
+    const dx = x - other.group.position.x;
+    const dz = z - other.group.position.z;
+    const rot = other.group.rotation.y;
+    const cos = Math.cos(rot);
+    const sin = Math.sin(rot);
+    // Inversa da rotacao Y do Three.js (x' = x*cos - z*sin, z' = x*sin + z*cos)
+    const lx = dx * cos - dz * sin;
+    const lz = dx * sin + dz * cos;
+    const halfW = other.meta.w * 0.5 * other.scale;
+    const insideX = Math.abs(lx) <= halfW;
+    const insideZ = other.placement === 'wall'
+      ? (lz >= -0.02 && lz <= other.meta.d * other.scale + 0.04)
+      : (Math.abs(lz) <= other.meta.d * 0.5 * other.scale);
+
+    if (insideX && insideZ) {
+      const tiers = getSurfaceTiers(other);
+      for (const tLocal of tiers) {
+        const wy = other.group.position.y + tLocal * other.scale;
+        if (preferredY !== null) {
+          const d = Math.abs(wy - preferredY);
+          if (d < bestDist) {
+            bestDist = d;
+            bestY = wy;
+          }
+        } else if (wy > bestY) {
+          bestY = wy;
+        }
+      }
     }
   }
-  return topY;
+  return bestY;
+}
+
+function raycastSurfaceTarget(rc, excludeUid) {
+  const candidates = [];
+  for (const other of sceneItems) {
+    if (other.uid === excludeUid || !other.meta?.isSurface || !other.group.visible) continue;
+    candidates.push(other.group);
+  }
+  if (candidates.length === 0) return null;
+  const hits = rc.intersectObjects(candidates, true);
+  if (hits.length === 0) return null;
+
+  const hit = hits[0];
+  const uid = hit.object.userData.itemUid;
+  const other = sceneItems.find(i => i.uid === uid);
+  if (!other) return null;
+
+  const tiers = getSurfaceTiers(other);
+  let bestTierY = other.group.position.y + tiers[0] * other.scale;
+  let bestDist = Infinity;
+  for (const tLocal of tiers) {
+    const wy = other.group.position.y + tLocal * other.scale;
+    const d = Math.abs(wy - hit.point.y);
+    if (d < bestDist) {
+      bestDist = d;
+      bestTierY = wy;
+    }
+  }
+
+  const dx = hit.point.x - other.group.position.x;
+  const dz = hit.point.z - other.group.position.z;
+  const rot = other.group.rotation.y;
+  const cos = Math.cos(rot);
+  const sin = Math.sin(rot);
+  const lx = dx * cos - dz * sin;
+  const lz = dx * sin + dz * cos;
+  const clamped = clampLocalToSurface(other, lx, lz, 0.045);
+  const worldXZ = localToWorldXZ(other, clamped.lx, clamped.lz);
+  return { x: worldXZ.x, y: bestTierY, z: worldXZ.z, surface: other };
+}
+
+function findBestWallHit(rc, onlyVisible = true) {
+  let best = null;
+  let bestDist = Infinity;
+  for (const wp of wallPlanes) {
+    const wallObj = wp.room === 'quarto'
+      ? wallGroups[wp.name]
+      : wp.room === 'cozinha'
+        ? cozinhaApi.shell.walls[wp.name.replace('cz_', '')]
+        : wp.room === 'quintal'
+          ? quintalApi.shell.walls[wp.name.replace('qt_', '')]
+          : banheiroApi.shell.walls[wp.name.replace('bn_', '')];
+    if (onlyVisible && cutawayEnabled && !fpMode.active && wallObj && !wallObj.visible) continue;
+    const pt = new THREE.Vector3();
+    if (rc.ray.intersectPlane(wp.plane, pt)) {
+      let inBounds = false;
+      if (wp.room === 'quarto') {
+        inBounds = (wp.name === 'north' || wp.name === 'south')
+          ? (pt.x >= -HALF_W && pt.x <= HALF_W && pt.y >= 0.12 && pt.y <= ROOM_H - 0.12)
+          : (pt.z >= -HALF_D && pt.z <= HALF_D && pt.y >= 0.12 && pt.y <= ROOM_H - 0.12);
+      } else if (wp.room === 'cozinha') {
+        inBounds = (wp.name === 'cz_north' || wp.name === 'cz_south')
+          ? (pt.x >= CZ_WORLD.minX && pt.x <= CZ_WORLD.maxX && pt.y >= CZ_WORLD.floorY + 0.12 && pt.y <= CZ_WORLD.floorY + 2.50)
+          : (pt.z >= CZ_WORLD.minZ && pt.z <= CZ_WORLD.maxZ && pt.y >= CZ_WORLD.floorY + 0.12 && pt.y <= CZ_WORLD.floorY + 2.50);
+      } else if (wp.room === 'quintal') {
+        inBounds = (wp.name === 'qt_north' || wp.name === 'qt_south')
+          ? (pt.x >= QT_WORLD.minX && pt.x <= QT_WORLD.maxX && pt.y >= QT_WORLD.floorY + 0.12 && pt.y <= QT_WORLD.floorY + QT_WORLD.height - 0.12)
+          : (pt.z >= QT_WORLD.minZ && pt.z <= QT_WORLD.maxZ && pt.y >= QT_WORLD.floorY + 0.12 && pt.y <= QT_WORLD.floorY + QT_WORLD.height - 0.12);
+      } else {
+        inBounds = (wp.name === 'bn_north' || wp.name === 'bn_south')
+          ? (pt.x >= BN_WORLD.minX && pt.x <= BN_WORLD.maxX && pt.y >= BN_WORLD.floorY + 0.12 && pt.y <= BN_WORLD.floorY + BN_WORLD.height - 0.12)
+          : (pt.z >= BN_WORLD.minZ && pt.z <= BN_WORLD.maxZ && pt.y >= BN_WORLD.floorY + 0.12 && pt.y <= BN_WORLD.floorY + BN_WORLD.height - 0.12);
+      }
+      if (inBounds) {
+        const dist = camera.position.distanceTo(pt);
+        if (dist < bestDist) {
+          bestDist = dist;
+          best = { wp, pt };
+        }
+      }
+    }
+  }
+  return best;
+}
+
+function applyWallPlacement(item, wp, pt) {
+  const minY = wp.room === 'cozinha'
+    ? CZ_WORLD.floorY + 0.18
+    : wp.room === 'banheiro'
+      ? BN_WORLD.floorY + 0.15
+      : wp.room === 'quintal'
+        ? QT_WORLD.floorY + 0.15
+        : 0.18;
+  const maxY = wp.room === 'cozinha'
+    ? CZ_WORLD.floorY + 2.45
+    : wp.room === 'banheiro'
+      ? BN_WORLD.floorY + BN_WORLD.height - 0.15
+      : wp.room === 'quintal'
+        ? QT_WORLD.floorY + QT_WORLD.height - 0.15
+        : ROOM_H - 0.18;
+  const ny = THREE.MathUtils.clamp(snapVal(pt.y), minY, maxY);
+  if (wp.name === 'north' || wp.name === 'south') {
+    item.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), -HALF_W + 0.12, HALF_W - 0.12), ny, pt.z);
+  } else if (wp.name === 'west' || wp.name === 'east') {
+    item.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), -HALF_D + 0.12, HALF_D - 0.12));
+  } else if (wp.name === 'cz_north' || wp.name === 'cz_south') {
+    item.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), CZ_WORLD.minX + 0.12, CZ_WORLD.maxX - 0.12), ny, pt.z);
+  } else if (wp.name === 'cz_west' || wp.name === 'cz_east') {
+    item.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), CZ_WORLD.minZ + 0.12, CZ_WORLD.maxZ - 0.12));
+  } else if (wp.name === 'qt_north' || wp.name === 'qt_south') {
+    item.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), QT_WORLD.minX + 0.10, QT_WORLD.maxX - 0.10), ny, pt.z);
+  } else if (wp.name === 'qt_west' || wp.name === 'qt_east') {
+    item.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), QT_WORLD.minZ + 0.10, QT_WORLD.maxZ - 0.10));
+  } else if (wp.name === 'bn_north' || wp.name === 'bn_south') {
+    item.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), BN_WORLD.minX + 0.08, BN_WORLD.maxX - 0.08), ny, pt.z);
+  } else {
+    item.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), BN_WORLD.minZ + 0.08, BN_WORLD.maxZ - 0.08));
+  }
+  item.group.rotation.y = wp.rotY;
+  item.wall = wp.name;
+}
+
+function clampXZToRoom(room, nx, nz) {
+  if (room === 'quintal') {
+    return {
+      x: THREE.MathUtils.clamp(nx, QT_WORLD.minX + 0.10, QT_WORLD.maxX - 0.10),
+      z: THREE.MathUtils.clamp(nz, QT_WORLD.minZ + 0.10, QT_WORLD.maxZ - 0.10)
+    };
+  }
+  if (room === 'banheiro') {
+    return {
+      x: THREE.MathUtils.clamp(nx, BN_WORLD.minX + 0.09, BN_WORLD.maxX - 0.09),
+      z: THREE.MathUtils.clamp(nz, BN_WORLD.minZ + 0.09, -HALF_D - 0.06)
+    };
+  }
+  if (room === 'cozinha') {
+    return {
+      x: THREE.MathUtils.clamp(nx, CZ_WORLD.minX + 0.14, CZ_WORLD.maxX - 0.14),
+      z: THREE.MathUtils.clamp(nz, HALF_D + 0.06, CZ_WORLD.maxZ - 0.14)
+    };
+  }
+  return {
+    x: THREE.MathUtils.clamp(nx, -HALF_W + 0.14, HALF_W - 0.14),
+    z: THREE.MathUtils.clamp(nz, -HALF_D + 0.10, HALF_D - 0.10)
+  };
+}
+
+function syncCarryUI() {
+  const carryBtn = document.getElementById('insp-carry');
+  const hint = document.getElementById('fp-carry-hint');
+  const active = Boolean(carryingItem);
+  if (carryBtn) {
+    carryBtn.textContent = active ? 'Soltar (G)' : 'Carregar (G)';
+    carryBtn.classList.toggle('active', active);
+  }
+  if (hint) {
+    hint.classList.toggle('hidden', !active || !fpMode.active);
+  }
+}
+
+function startCarry(item) {
+  if (!item) return;
+  if (carryingItem && carryingItem.uid === item.uid) {
+    stopCarry(true);
+    return;
+  }
+  pushUndo();
+  carryingItem = item;
+  selectItem(item);
+  syncCarryUI();
+  showToast(`Carregando ${item.name}. G ou clique solta.`);
+}
+
+function stopCarry(notify = true) {
+  if (!carryingItem) return;
+  const n = carryingItem.name;
+  carryingItem = null;
+  markShadowsDirty();
+  syncCarryUI();
+  if (notify) showToast(`${n} solto no lugar`);
+}
+
+const _carryDir = new THREE.Vector3();
+const _carryTarget = new THREE.Vector3();
+const _centerRay = new THREE.Vector2(0, 0);
+
+function updateCarry() {
+  if (!carryingItem) return;
+  const it = carryingItem;
+  if (fpMode.active) {
+    raycaster.setFromCamera(_centerRay, camera);
+    camera.getWorldDirection(_carryDir);
+
+    if (it.placement === 'wall') {
+      const hit = findBestWallHit(raycaster, false);
+      if (hit && camera.position.distanceTo(hit.pt) < 4.5) {
+        applyWallPlacement(it, hit.wp, hit.pt);
+      }
+    } else if (it.placement === 'ceiling') {
+      const dist = 1.45;
+      _carryTarget.copy(camera.position).addScaledVector(_carryDir, dist);
+      const room = getRoomAt(_carryTarget.x, _carryTarget.z);
+      const cXZ = clampXZToRoom(room, _carryTarget.x, _carryTarget.z);
+      const ceilY = getCeilingYAt(cXZ.x, cXZ.z, CZ_WORLD, BN_WORLD, QT_WORLD);
+      it.group.position.set(cXZ.x, ceilY - it.meta.h * it.scale, cXZ.z);
+    } else if (it.placement === 'tabletop') {
+      const surf = raycastSurfaceTarget(raycaster, it.uid);
+      if (surf && camera.position.distanceTo(new THREE.Vector3(surf.x, surf.y, surf.z)) < 3.6) {
+        it.group.position.set(surf.x, surf.y, surf.z);
+      } else {
+        const dist = 1.15;
+        _carryTarget.copy(camera.position).addScaledVector(_carryDir, dist);
+        const room = getRoomAt(_carryTarget.x, _carryTarget.z);
+        const cXZ = clampXZToRoom(room, _carryTarget.x, _carryTarget.z);
+        const sy = findSurfaceHeightAt(cXZ.x, cXZ.z, it.uid, _carryTarget.y);
+        it.group.position.set(cXZ.x, sy, cXZ.z);
+      }
+    } else {
+      const dist = 1.35;
+      _carryTarget.copy(camera.position).addScaledVector(_carryDir, dist);
+      const room = getRoomAt(_carryTarget.x, _carryTarget.z);
+      const cXZ = clampXZToRoom(room, snapVal(_carryTarget.x), snapVal(_carryTarget.z));
+      const fy = getFloorYAt(cXZ.x, cXZ.z, CZ_WORLD, BN_WORLD, QT_WORLD);
+      it.group.position.set(cXZ.x, fy, cXZ.z);
+    }
+    syncInspector();
+    updateGizmo();
+    markShadowsDirty();
+  }
 }
 
 function getPlaneYForItem(item) {
@@ -466,13 +767,24 @@ function getPlaneYForItem(item) {
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
-  if (fpMode.active) return;
   if (ev.button !== 0) return;
-  setPointer(ev);
+  fpHitItemThisDown = false;
+
+  if (fpMode.active && carryingItem) {
+    stopCarry(true);
+    fpHitItemThisDown = true;
+    return;
+  }
+
+  if (fpMode.active && fpMode.isPointerLocked) {
+    pointer.set(0, 0);
+  } else {
+    setPointer(ev);
+  }
   raycaster.setFromCamera(pointer, camera);
 
   // 1. Alça de rotação no plano do piso do item selecionado (fix parallax)
-  if (selectedItem && gizmoHandle.visible) {
+  if (selectedItem && gizmoHandle.visible && !(fpMode.active && fpMode.isPointerLocked)) {
     const hHits = raycaster.intersectObject(gizmoHandle, false);
     if (hHits.length > 0) {
       setFloorPlaneY(getPlaneYForItem(selectedItem));
@@ -481,7 +793,8 @@ canvas.addEventListener('pointerdown', (ev) => {
         pushUndo();
         dragMode = 'rotate';
         dragDidMove = false;
-        controls.enabled = false;
+        fpHitItemThisDown = true;
+        if (!fpMode.active) controls.enabled = false;
         rotStartAngle = Math.atan2(hitPt.x - selectedItem.group.position.x, hitPt.z - selectedItem.group.position.z);
         itemStartRotY = selectedItem.group.rotation.y;
       }
@@ -489,14 +802,17 @@ canvas.addEventListener('pointerdown', (ev) => {
     }
   }
 
-  // 2. Seleção e início de arraste de móvel
+  // 2. Seleção e início de arraste de móvel (funciona em Orbital e em 1ª Pessoa!)
   const hits = raycaster.intersectObjects(itemsGroup.children, true);
   if (hits.length > 0) {
     const hitUid = hits[0].object.userData.itemUid;
     const found = sceneItems.find(i => i.uid === hitUid);
     if (found) {
+      fpHitItemThisDown = true;
       selectItem(found);
-      controls.enabled = false;
+      if (fpMode.active && fpMode.isPointerLocked) return;
+
+      if (!fpMode.active) controls.enabled = false;
       dragDidMove = false;
 
       if (found.placement === 'wall') {
@@ -520,7 +836,7 @@ canvas.addEventListener('pointerdown', (ev) => {
     }
   }
 
-  if (selectedItem) selectItem(null);
+  if (!fpMode.active && selectedItem) selectItem(null);
 });
 
 window.addEventListener('pointermove', (ev) => {
@@ -546,6 +862,7 @@ window.addEventListener('pointermove', (ev) => {
       selectedItem.group.rotation.y = newRot;
       syncInspector();
       updateGizmo();
+      markShadowsDirty();
     }
   } else if (dragMode === 'ceiling') {
     const pt = new THREE.Vector3();
@@ -555,144 +872,55 @@ window.addEventListener('pointermove', (ev) => {
         setFloorPlaneY(targetCeilY);
         raycaster.ray.intersectPlane(floorPlane, pt);
       }
-      let nx = snapVal(pt.x + dragOffset.x);
-      let nz = snapVal(pt.z + dragOffset.z);
-      const room = getRoomAt(nx, nz);
-      if (room === 'quintal') {
-        nx = THREE.MathUtils.clamp(nx, QT_WORLD.minX + 0.14, QT_WORLD.maxX - 0.14);
-        nz = THREE.MathUtils.clamp(nz, QT_WORLD.minZ + 0.14, QT_WORLD.maxZ - 0.14);
-      } else if (room === 'banheiro') {
-        nx = THREE.MathUtils.clamp(nx, BN_WORLD.minX + 0.14, BN_WORLD.maxX - 0.14);
-        nz = THREE.MathUtils.clamp(nz, BN_WORLD.minZ + 0.14, -HALF_D - 0.10);
-      } else if (room === 'cozinha') {
-        nx = THREE.MathUtils.clamp(nx, CZ_WORLD.minX + 0.18, CZ_WORLD.maxX - 0.18);
-        nz = THREE.MathUtils.clamp(nz, HALF_D + 0.10, CZ_WORLD.maxZ - 0.18);
-      } else {
-        nx = THREE.MathUtils.clamp(nx, -HALF_W + 0.18, HALF_W - 0.18);
-        nz = THREE.MathUtils.clamp(nz, -HALF_D + 0.18, HALF_D - 0.18);
-      }
-      const ceilY = getCeilingYAt(nx, nz, CZ_WORLD, BN_WORLD, QT_WORLD);
-      selectedItem.group.position.set(nx, ceilY - selectedItem.meta.h * selectedItem.scale, nz);
+      const room = getRoomAt(pt.x + dragOffset.x, pt.z + dragOffset.z);
+      const clamped = clampXZToRoom(room, snapVal(pt.x + dragOffset.x), snapVal(pt.z + dragOffset.z));
+      const ceilY = getCeilingYAt(clamped.x, clamped.z, CZ_WORLD, BN_WORLD, QT_WORLD);
+      selectedItem.group.position.set(clamped.x, ceilY - selectedItem.meta.h * selectedItem.scale, clamped.z);
       syncInspector();
       updateGizmo();
+      markShadowsDirty();
     }
   } else if (dragMode === 'floor') {
+    // Itens tabletop (plantas, livros, decor): raycast direto sobre prateleiras/estantes/mesas primeiro!
+    if (selectedItem.placement === 'tabletop') {
+      const surf = raycastSurfaceTarget(raycaster, selectedItem.uid);
+      if (surf) {
+        selectedItem.group.position.set(surf.x, surf.y, surf.z);
+        syncInspector();
+        updateGizmo();
+        markShadowsDirty();
+        return;
+      }
+    }
     const pt = new THREE.Vector3();
     if (raycaster.ray.intersectPlane(floorPlane, pt)) {
-      // Detecta troca de cômodo e atualiza floorPlane para eliminar parallax
       const targetFloorY = getFloorYAt(pt.x + dragOffset.x, pt.z + dragOffset.z, CZ_WORLD, BN_WORLD, QT_WORLD);
       if (selectedItem.placement !== 'tabletop' && Math.abs(-floorPlane.constant - targetFloorY) > 0.01) {
         setFloorPlaneY(targetFloorY);
         raycaster.ray.intersectPlane(floorPlane, pt);
       }
 
-      let nx = snapVal(pt.x + dragOffset.x);
-      let nz = snapVal(pt.z + dragOffset.z);
-      const room = getRoomAt(nx, nz);
+      const room = getRoomAt(pt.x + dragOffset.x, pt.z + dragOffset.z);
+      const clamped = clampXZToRoom(room, snapVal(pt.x + dragOffset.x), snapVal(pt.z + dragOffset.z));
 
-      if (room === 'quintal') {
-        nx = THREE.MathUtils.clamp(nx, QT_WORLD.minX + 0.10, QT_WORLD.maxX - 0.10);
-        nz = THREE.MathUtils.clamp(nz, QT_WORLD.minZ + 0.10, QT_WORLD.maxZ - 0.10);
-      } else if (room === 'banheiro') {
-        nx = THREE.MathUtils.clamp(nx, BN_WORLD.minX + 0.09, BN_WORLD.maxX - 0.09);
-        nz = THREE.MathUtils.clamp(nz, BN_WORLD.minZ + 0.09, -HALF_D - 0.06);
-      } else if (room === 'cozinha') {
-        nx = THREE.MathUtils.clamp(nx, CZ_WORLD.minX + 0.14, CZ_WORLD.maxX - 0.14);
-        nz = THREE.MathUtils.clamp(nz, HALF_D + 0.06, CZ_WORLD.maxZ - 0.14);
-      } else {
-        nx = THREE.MathUtils.clamp(nx, -HALF_W + 0.14, HALF_W - 0.14);
-        nz = THREE.MathUtils.clamp(nz, -HALF_D + 0.10, HALF_D - 0.10);
-      }
-
-      selectedItem.group.position.x = nx;
-      selectedItem.group.position.z = nz;
+      selectedItem.group.position.x = clamped.x;
+      selectedItem.group.position.z = clamped.z;
       if (selectedItem.placement === 'tabletop') {
-        selectedItem.group.position.y = findSurfaceHeightAt(nx, nz, selectedItem.uid);
+        selectedItem.group.position.y = findSurfaceHeightAt(clamped.x, clamped.z, selectedItem.uid, selectedItem.group.position.y);
       } else {
-        selectedItem.group.position.y = getFloorYAt(nx, nz, CZ_WORLD, BN_WORLD, QT_WORLD);
+        selectedItem.group.position.y = getFloorYAt(clamped.x, clamped.z, CZ_WORLD, BN_WORLD, QT_WORLD);
       }
       syncInspector();
       updateGizmo();
+      markShadowsDirty();
     }
   } else if (dragMode === 'wall') {
-    let best = null;
-    let bestDist = Infinity;
-    for (const wp of wallPlanes) {
-      const wallObj = wp.room === 'quarto'
-        ? wallGroups[wp.name]
-        : wp.room === 'cozinha'
-          ? cozinhaApi.shell.walls[wp.name.replace('cz_', '')]
-          : wp.room === 'quintal'
-            ? quintalApi.shell.walls[wp.name.replace('qt_', '')]
-            : banheiroApi.shell.walls[wp.name.replace('bn_', '')];
-      if (cutawayEnabled && wallObj && !wallObj.visible) continue;
-      const pt = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(wp.plane, pt)) {
-        let inBounds = false;
-        if (wp.room === 'quarto') {
-          inBounds = (wp.name === 'north' || wp.name === 'south')
-            ? (pt.x >= -HALF_W && pt.x <= HALF_W && pt.y >= 0.12 && pt.y <= ROOM_H - 0.12)
-            : (pt.z >= -HALF_D && pt.z <= HALF_D && pt.y >= 0.12 && pt.y <= ROOM_H - 0.12);
-        } else if (wp.room === 'cozinha') {
-          inBounds = (wp.name === 'cz_north' || wp.name === 'cz_south')
-            ? (pt.x >= CZ_WORLD.minX && pt.x <= CZ_WORLD.maxX && pt.y >= CZ_WORLD.floorY + 0.12 && pt.y <= CZ_WORLD.floorY + 2.50)
-            : (pt.z >= CZ_WORLD.minZ && pt.z <= CZ_WORLD.maxZ && pt.y >= CZ_WORLD.floorY + 0.12 && pt.y <= CZ_WORLD.floorY + 2.50);
-        } else if (wp.room === 'quintal') {
-          inBounds = (wp.name === 'qt_north' || wp.name === 'qt_south')
-            ? (pt.x >= QT_WORLD.minX && pt.x <= QT_WORLD.maxX && pt.y >= QT_WORLD.floorY + 0.12 && pt.y <= QT_WORLD.floorY + QT_WORLD.height - 0.12)
-            : (pt.z >= QT_WORLD.minZ && pt.z <= QT_WORLD.maxZ && pt.y >= QT_WORLD.floorY + 0.12 && pt.y <= QT_WORLD.floorY + QT_WORLD.height - 0.12);
-        } else {
-          inBounds = (wp.name === 'bn_north' || wp.name === 'bn_south')
-            ? (pt.x >= BN_WORLD.minX && pt.x <= BN_WORLD.maxX && pt.y >= BN_WORLD.floorY + 0.12 && pt.y <= BN_WORLD.floorY + BN_WORLD.height - 0.12)
-            : (pt.z >= BN_WORLD.minZ && pt.z <= BN_WORLD.maxZ && pt.y >= BN_WORLD.floorY + 0.12 && pt.y <= BN_WORLD.floorY + BN_WORLD.height - 0.12);
-        }
-        if (inBounds) {
-          const dist = camera.position.distanceTo(pt);
-          if (dist < bestDist) {
-            bestDist = dist;
-            best = { wp, pt };
-          }
-        }
-      }
-    }
+    const best = findBestWallHit(raycaster, true);
     if (best) {
-      const { wp, pt } = best;
-      const minY = wp.room === 'cozinha'
-        ? CZ_WORLD.floorY + 0.18
-        : wp.room === 'banheiro'
-          ? BN_WORLD.floorY + 0.15
-          : wp.room === 'quintal'
-            ? QT_WORLD.floorY + 0.15
-            : 0.18;
-      const maxY = wp.room === 'cozinha'
-        ? CZ_WORLD.floorY + 2.45
-        : wp.room === 'banheiro'
-          ? BN_WORLD.floorY + BN_WORLD.height - 0.15
-          : wp.room === 'quintal'
-            ? QT_WORLD.floorY + QT_WORLD.height - 0.15
-            : ROOM_H - 0.18;
-      const ny = THREE.MathUtils.clamp(snapVal(pt.y), minY, maxY);
-      if (wp.name === 'north' || wp.name === 'south') {
-        selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), -HALF_W + 0.12, HALF_W - 0.12), ny, pt.z);
-      } else if (wp.name === 'west' || wp.name === 'east') {
-        selectedItem.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), -HALF_D + 0.12, HALF_D - 0.12));
-      } else if (wp.name === 'cz_north' || wp.name === 'cz_south') {
-        selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), CZ_WORLD.minX + 0.12, CZ_WORLD.maxX - 0.12), ny, pt.z);
-      } else if (wp.name === 'cz_west' || wp.name === 'cz_east') {
-        selectedItem.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), CZ_WORLD.minZ + 0.12, CZ_WORLD.maxZ - 0.12));
-      } else if (wp.name === 'qt_north' || wp.name === 'qt_south') {
-        selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), QT_WORLD.minX + 0.10, QT_WORLD.maxX - 0.10), ny, pt.z);
-      } else if (wp.name === 'qt_west' || wp.name === 'qt_east') {
-        selectedItem.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), QT_WORLD.minZ + 0.10, QT_WORLD.maxZ - 0.10));
-      } else if (wp.name === 'bn_north' || wp.name === 'bn_south') {
-        selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), BN_WORLD.minX + 0.08, BN_WORLD.maxX - 0.08), ny, pt.z);
-      } else {
-        selectedItem.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), BN_WORLD.minZ + 0.08, BN_WORLD.maxZ - 0.08));
-      }
-      selectedItem.group.rotation.y = wp.rotY;
-      selectedItem.wall = wp.name;
+      applyWallPlacement(selectedItem, best.wp, best.pt);
       syncInspector();
       updateGizmo();
+      markShadowsDirty();
     }
   }
 });
@@ -700,7 +928,8 @@ window.addEventListener('pointermove', (ev) => {
 window.addEventListener('pointerup', () => {
   if (dragMode) {
     dragMode = null;
-    controls.enabled = true;
+    if (!fpMode.active) controls.enabled = true;
+    markShadowsDirty();
   }
 });
 
@@ -720,18 +949,23 @@ function showToast(msg) {
 
 function selectItem(item) {
   selectedItem = item;
+  if (!item && carryingItem) {
+    carryingItem = null;
+  }
   const insp = document.getElementById('inspector');
   const hint = document.getElementById('hint-bar');
   if (!item) {
     insp.classList.add('hidden');
     if (typeof fpMode === 'undefined' || !fpMode.active) hint.classList.remove('hidden');
     updateGizmo();
+    syncCarryUI();
     refreshSceneList();
     return;
   }
   insp.classList.remove('hidden');
   hint.classList.add('hidden');
   syncInspector();
+  syncCarryUI();
   updateGizmo();
   refreshSceneList();
 }
@@ -790,6 +1024,11 @@ function rotateSelectedBy(degDelta) {
   updateGizmo();
 }
 
+document.getElementById('insp-carry')?.addEventListener('click', () => {
+  if (!selectedItem) return;
+  if (carryingItem && carryingItem.uid === selectedItem.uid) stopCarry(true);
+  else startCarry(selectedItem);
+});
 document.getElementById('insp-rot-m90').onclick = () => rotateSelectedBy(-90);
 document.getElementById('insp-rot-m15').onclick = () => rotateSelectedBy(-15);
 document.getElementById('insp-rot-p15').onclick = () => rotateSelectedBy(15);
@@ -818,6 +1057,7 @@ document.getElementById('insp-rot').oninput = (e) => {
   selectedItem.group.rotation.y = THREE.MathUtils.degToRad(parseFloat(e.target.value));
   document.getElementById('insp-rot-val').textContent = e.target.value + '°';
   updateGizmo();
+  markShadowsDirty();
 };
 document.getElementById('insp-y').oninput = (e) => {
   if (!selectedItem) return;
@@ -825,6 +1065,7 @@ document.getElementById('insp-y').oninput = (e) => {
   selectedItem.group.position.y = v;
   document.getElementById('insp-y-val').textContent = v.toFixed(2) + 'm';
   updateGizmo();
+  markShadowsDirty();
 };
 document.getElementById('insp-scale').oninput = (e) => {
   if (!selectedItem) return;
@@ -833,6 +1074,7 @@ document.getElementById('insp-scale').oninput = (e) => {
   selectedItem.group.scale.setScalar(sc);
   document.getElementById('insp-scale-val').textContent = e.target.value + '%';
   updateGizmo();
+  markShadowsDirty();
 };
 document.getElementById('insp-dup').onclick = () => duplicateSelected();
 document.getElementById('insp-del').onclick = () => {
@@ -923,33 +1165,266 @@ function duplicateSelected() {
 }
 
 // =============================================================================
-// 7. INVENTÁRIO LAZY (IntersectionObserver) E LISTA DA CENA
+// 7. CATALOGO HIERARQUICO (ENCAIXE -> SUBGRUPO) E LISTA DA CENA
 // =============================================================================
-let activeCat = 'all';
 let activeMount = 'all';
+let activeSubgroup = 'all';
+let activeSceneRoom = 'all';
 
-function clearInventoryFilters() {
-  activeCat = 'all';
-  activeMount = 'all';
-  const searchEl = document.getElementById('inventory-search');
-  if (searchEl) searchEl.value = '';
-  document.querySelectorAll('.cat-btn').forEach(b => b.classList.toggle('active', b.dataset.cat === 'all'));
-  document.querySelectorAll('.mount-btn').forEach(b => b.classList.toggle('active', b.dataset.mount === 'all'));
-  renderInventory('all', '', 'all');
+const MOUNT_OPTIONS = [
+  { key: 'all',      label: 'Todos' },
+  { key: 'floor',    label: 'Chão' },
+  { key: 'wall',     label: 'Parede' },
+  { key: 'tabletop', label: 'Prateleira/Mesa' },
+  { key: 'ceiling',  label: 'Teto' }
+];
+
+const CHECK_SVG = `<svg class="ui-dd-check" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" /></svg>`;
+
+function normText(s) {
+  return String(s || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
 }
 
-function renderInventory(cat = activeCat, query = '', mount = activeMount) {
+const ddState = {
+  openId: null,
+  highlightIdx: -1
+};
+
+function getDropdownEls(id) {
+  const root = document.getElementById(id);
+  const trigger = document.getElementById(`${id}-trigger`);
+  const menu = document.getElementById(`${id}-menu`);
+  const list = document.getElementById(`${id}-list`);
+  return { root, trigger, menu, list };
+}
+
+function isAnyCatalogDropdownOpen() {
+  return ddState.openId !== null;
+}
+
+function closeCatalogDropdowns(returnFocusId = null) {
+  ['dd-mount', 'dd-subgroup'].forEach(id => {
+    const { trigger, menu, list } = getDropdownEls(id);
+    if (trigger) {
+      trigger.setAttribute('aria-expanded', 'false');
+      trigger.setAttribute('data-open', 'false');
+    }
+    if (menu) menu.classList.add('hidden');
+    if (list) list.querySelectorAll('.ui-dd-option.highlighted').forEach(el => el.classList.remove('highlighted'));
+  });
+  ddState.openId = null;
+  ddState.highlightIdx = -1;
+  if (returnFocusId) {
+    document.getElementById(`${returnFocusId}-trigger`)?.focus();
+  }
+}
+
+function setDropdownHighlight(list, idx) {
+  if (!list) return;
+  const opts = Array.from(list.querySelectorAll('.ui-dd-option'));
+  if (opts.length === 0) {
+    ddState.highlightIdx = -1;
+    return;
+  }
+  const clamped = ((idx % opts.length) + opts.length) % opts.length;
+  ddState.highlightIdx = clamped;
+  opts.forEach((el, i) => el.classList.toggle('highlighted', i === clamped));
+  opts[clamped].scrollIntoView({ block: 'nearest' });
+}
+
+function openCatalogDropdown(id) {
+  if (ddState.openId === id) {
+    closeCatalogDropdowns();
+    return;
+  }
+  closeCatalogDropdowns();
+  const { trigger, menu, list } = getDropdownEls(id);
+  if (!trigger || !menu) return;
+  menu.classList.remove('hidden');
+  trigger.setAttribute('aria-expanded', 'true');
+  trigger.setAttribute('data-open', 'true');
+  ddState.openId = id;
+
+  if (id === 'dd-subgroup') {
+    const searchInput = document.getElementById('dd-subgroup-search');
+    if (searchInput) {
+      searchInput.value = '';
+      renderSubgroupOptions(activeMount, document.getElementById('inventory-search')?.value || '');
+      requestAnimationFrame(() => searchInput.focus());
+    }
+  }
+
+  const opts = list ? Array.from(list.querySelectorAll('.ui-dd-option')) : [];
+  const selIdx = opts.findIndex(o => o.classList.contains('selected'));
+  setDropdownHighlight(list, selIdx >= 0 ? selIdx : 0);
+}
+
+function clearInventoryFilters() {
+  activeMount = 'all';
+  activeSubgroup = 'all';
+  const searchEl = document.getElementById('inventory-search');
+  if (searchEl) searchEl.value = '';
+  const ddSearchEl = document.getElementById('dd-subgroup-search');
+  if (ddSearchEl) ddSearchEl.value = '';
+  closeCatalogDropdowns();
+  renderInventory();
+}
+
+function buildDropdownOption({ key, label, count, selected, onSelect }) {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.role = 'option';
+  btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+  btn.className = 'ui-dd-option' + (selected ? ' selected' : '');
+  btn.dataset.value = key;
+  btn.innerHTML = `
+    <span class="ui-dd-option-left">
+      ${CHECK_SVG}
+      <span class="truncate">${label}</span>
+    </span>
+    <span class="ui-dd-count">${count}</span>
+  `;
+  btn.onclick = () => onSelect(key);
+  return btn;
+}
+
+function renderSubgroupOptions(mount = activeMount, query = '') {
+  const list = document.getElementById('dd-subgroup-list');
+  const labelEl = document.getElementById('dd-subgroup-label');
+  if (!list) return;
+
+  const q = query.trim().toLowerCase();
+  const baseList = CATALOG.filter(c =>
+    (mount === 'all' || c.placement === mount) &&
+    (!q || c.name.toLowerCase().includes(q) || c.dims.toLowerCase().includes(q))
+  );
+
+  const counts = new Map();
+  for (const c of baseList) {
+    const sg = getCatalogSubgroup(c, mount);
+    counts.set(sg, (counts.get(sg) || 0) + 1);
+  }
+
+  const order = SUBGROUPS_BY_MOUNT[mount] || SUBGROUPS_BY_MOUNT.all;
+  const allOptions = [{ key: 'all', label: 'Todos', count: baseList.length }];
+  for (const sg of order) {
+    const cnt = counts.get(sg) || 0;
+    if (cnt > 0) allOptions.push({ key: sg, label: sg, count: cnt });
+  }
+  for (const [sg, cnt] of counts.entries()) {
+    if (!order.includes(sg) && cnt > 0) allOptions.push({ key: sg, label: sg, count: cnt });
+  }
+
+  if (activeSubgroup !== 'all' && !allOptions.some(o => o.key === activeSubgroup)) {
+    activeSubgroup = 'all';
+  }
+
+  const activeObj = allOptions.find(o => o.key === activeSubgroup) || allOptions[0];
+  if (labelEl) {
+    labelEl.textContent = activeObj.key === 'all'
+      ? `Todos (${activeObj.count})`
+      : `${activeObj.label} (${activeObj.count})`;
+  }
+
+  const filterRaw = document.getElementById('dd-subgroup-search')?.value || '';
+  const filterNorm = normText(filterRaw.trim());
+  const visibleOptions = filterNorm
+    ? allOptions.filter(o => normText(o.label).includes(filterNorm))
+    : allOptions;
+
+  list.innerHTML = '';
+  if (visibleOptions.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'ui-dd-empty';
+    empty.textContent = 'Nenhuma categoria encontrada.';
+    list.appendChild(empty);
+    ddState.highlightIdx = -1;
+    return;
+  }
+
+  visibleOptions.forEach(o => {
+    list.appendChild(buildDropdownOption({
+      key: o.key,
+      label: o.label,
+      count: o.count,
+      selected: activeSubgroup === o.key,
+      onSelect: (val) => {
+        activeSubgroup = val;
+        closeCatalogDropdowns('dd-subgroup');
+        renderInventory();
+      }
+    }));
+  });
+
+  if (ddState.openId === 'dd-subgroup') {
+    const selIdx = visibleOptions.findIndex(o => o.key === activeSubgroup);
+    setDropdownHighlight(list, selIdx >= 0 ? selIdx : 0);
+  }
+}
+
+function renderCatalogDropdowns(mount = activeMount, query = '') {
+  const mountList = document.getElementById('dd-mount-list');
+  const mountLabel = document.getElementById('dd-mount-label');
+  const q = query.trim().toLowerCase();
+
+  const matchingQuery = CATALOG.filter(c =>
+    !q || c.name.toLowerCase().includes(q) || c.dims.toLowerCase().includes(q)
+  );
+
+  const mountCounts = { all: matchingQuery.length, floor: 0, wall: 0, tabletop: 0, ceiling: 0 };
+  for (const c of matchingQuery) {
+    if (c.placement in mountCounts) mountCounts[c.placement] += 1;
+  }
+
+  if (mountLabel) {
+    const current = MOUNT_OPTIONS.find(m => m.key === mount) || MOUNT_OPTIONS[0];
+    mountLabel.textContent = `${current.label} (${mountCounts[current.key] ?? 0})`;
+  }
+
+  if (mountList) {
+    mountList.innerHTML = '';
+    MOUNT_OPTIONS.forEach(m => {
+      mountList.appendChild(buildDropdownOption({
+        key: m.key,
+        label: m.label,
+        count: mountCounts[m.key] ?? 0,
+        selected: mount === m.key,
+        onSelect: (val) => {
+          activeMount = val;
+          activeSubgroup = 'all';
+          closeCatalogDropdowns('dd-mount');
+          renderInventory();
+        }
+      }));
+    });
+  }
+
+  renderSubgroupOptions(mount, query);
+}
+
+function renderInventory(_ignored = null, queryOverride = null, mountOverride = null) {
+  if (mountOverride !== null) activeMount = mountOverride;
+  const query = queryOverride !== null
+    ? queryOverride
+    : (document.getElementById('inventory-search')?.value || '');
+
+  renderCatalogDropdowns(activeMount, query);
+
   const scrollRoot = document.getElementById('inventory-scroll');
   const grid = document.getElementById('inventory-grid');
   grid.innerHTML = '';
   thumbGen.resetObserver(scrollRoot);
 
   const q = query.trim().toLowerCase();
-  const filtered = CATALOG.filter(c =>
-    (cat === 'all' || c.cat === cat) &&
-    (mount === 'all' || c.placement === mount) &&
-    (!q || c.name.toLowerCase().includes(q) || c.dims.toLowerCase().includes(q))
-  );
+  const filtered = CATALOG.filter(c => {
+    if (activeMount !== 'all' && c.placement !== activeMount) return false;
+    if (q && !c.name.toLowerCase().includes(q) && !c.dims.toLowerCase().includes(q)) return false;
+    if (activeSubgroup !== 'all' && getCatalogSubgroup(c, activeMount) !== activeSubgroup) return false;
+    return true;
+  });
 
   if (filtered.length === 0) {
     grid.innerHTML = `
@@ -969,6 +1444,9 @@ function renderInventory(cat = activeCat, query = '', mount = activeMount) {
     const customBadge = c.isCustom
       ? `<span class="px-1.5 py-0.5 rounded bg-[#F6EBE5] text-[9px] font-semibold text-[#8F3F20] border border-[#E6C9BC]">IA / Custom</span>`
       : '';
+    const surfaceBadge = c.isSurface && (c.id.startsWith('shf_') || c.id === 'wall_shelf' || c.id.includes('shelf'))
+      ? `<span class="px-1.5 py-0.5 rounded bg-[#EEF3EE] text-[9px] font-semibold text-[#2E5A36] border border-[#C6DEC9]">Empilhável</span>`
+      : '';
     const customDelBtn = c.isCustom
       ? `<button type="button" class="btn-del-custom w-6 h-6 rounded-[6px] bg-[#FEF2F2] hover:bg-[#B91C1C] text-[#B91C1C] hover:text-white border border-[#DCA5A5] flex items-center justify-center transition cursor-pointer" title="Excluir item customizado" aria-label="Excluir ${c.name}">✕</button>`
       : '';
@@ -980,7 +1458,7 @@ function renderInventory(cat = activeCat, query = '', mount = activeMount) {
           <span class="px-1.5 py-0.5 rounded bg-[#FAF8F4]/95 text-[9px] font-semibold text-[#1C1917] border border-[#DDD6CA]">
             ${mountLabel}
           </span>
-          ${customBadge}
+          ${customBadge}${surfaceBadge}
         </div>
         <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
           ${customDelBtn}
@@ -1009,7 +1487,7 @@ function renderInventory(cat = activeCat, query = '', mount = activeMount) {
           for (const k of [...thumbCache.keys()]) {
             if (k.startsWith(c.id + '_')) thumbCache.delete(k);
           }
-          renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount);
+          renderInventory();
           showToast(`${c.name} removido do catálogo`);
         }
       } else if (e.target.closest('.btn-3d-view')) {
@@ -1026,6 +1504,48 @@ function renderInventory(cat = activeCat, query = '', mount = activeMount) {
 
 function spawnFromCatalog(c, customColor = null) {
   const cfg = { catalogId: c.id, color: customColor || c.defaultColor };
+
+  if (typeof fpMode !== 'undefined' && fpMode.active) {
+    // Em 1ª Pessoa: coloca direto à frente do olhar no cômodo atual
+    raycaster.setFromCamera(_centerRay, camera);
+    camera.getWorldDirection(_carryDir);
+    if (c.placement === 'wall') {
+      const hit = findBestWallHit(raycaster, false);
+      if (hit) {
+        const tempItem = createSceneItem({ ...cfg, x: hit.pt.x, y: hit.pt.y, z: hit.pt.z }, true);
+        applyWallPlacement(tempItem, hit.wp, hit.pt);
+        selectItem(tempItem);
+        showToast(`${c.name} adicionado. Pressione G para mover.`);
+        return;
+      }
+    } else if (c.placement === 'tabletop') {
+      const surf = raycastSurfaceTarget(raycaster, -1);
+      if (surf) {
+        cfg.x = surf.x;
+        cfg.y = surf.y;
+        cfg.z = surf.z;
+        const item = createSceneItem(cfg, true);
+        selectItem(item);
+        showToast(`${c.name} colocado na prateleira!`);
+        return;
+      }
+    }
+    _carryTarget.copy(camera.position).addScaledVector(_carryDir, 1.25);
+    const room = getRoomAt(_carryTarget.x, _carryTarget.z);
+    const cXZ = clampXZToRoom(room, _carryTarget.x, _carryTarget.z);
+    cfg.x = cXZ.x;
+    cfg.z = cXZ.z;
+    cfg.y = c.placement === 'ceiling'
+      ? getCeilingYAt(cXZ.x, cXZ.z, CZ_WORLD, BN_WORLD, QT_WORLD) - c.h
+      : c.placement === 'tabletop'
+        ? findSurfaceHeightAt(cXZ.x, cXZ.z, -1)
+        : getFloorYAt(cXZ.x, cXZ.z, CZ_WORLD, BN_WORLD, QT_WORLD);
+    const item = createSceneItem(cfg, true);
+    selectItem(item);
+    showToast(`${c.name} adicionado à sua frente. G carrega.`);
+    return;
+  }
+
   if (c.placement === 'ceiling') {
     const tgtRoom = getRoomAt(controls.target.x, controls.target.z);
     if (tgtRoom === 'quintal') {
@@ -1043,6 +1563,24 @@ function spawnFromCatalog(c, customColor = null) {
     }
     cfg.y = getCeilingYAt(cfg.x, cfg.z, CZ_WORLD, BN_WORLD, QT_WORLD) - c.h;
     cfg.rotY = 0;
+  } else if (c.placement === 'tabletop') {
+    // Tenta apoiar sobre uma prateleira ou estante visível no quarto/cômodo atual
+    const tgtRoom = getRoomAt(controls.target.x, controls.target.z);
+    const surf = sceneItems.find(it => it.meta?.isSurface && getRoomAt(it.group.position.x, it.group.position.z) === tgtRoom);
+    if (surf) {
+      const tiers = getSurfaceTiers(surf);
+      const localZ = surf.placement === 'wall' ? Math.min(surf.meta.d * 0.55 * surf.scale, surf.meta.d * surf.scale - 0.05) : 0;
+      const wp = localToWorldXZ(surf, 0, localZ);
+      cfg.x = wp.x;
+      cfg.z = wp.z;
+      cfg.y = surf.group.position.y + tiers[tiers.length - 1] * surf.scale;
+      cfg.rotY = surf.group.rotation.y;
+    } else {
+      cfg.x = 0;
+      cfg.z = 0;
+      cfg.y = findSurfaceHeightAt(0, 0, -1);
+      cfg.rotY = 0;
+    }
   } else if (c.id.startsWith('qt_')) {
     if (c.placement === 'wall') {
       cfg.x = QT_WORLD.maxX - 0.012;
@@ -1050,11 +1588,6 @@ function spawnFromCatalog(c, customColor = null) {
       cfg.z = QT_WORLD.maxZ - 0.45;
       cfg.rotY = -Math.PI / 2;
       cfg.wall = 'qt_east';
-    } else if (c.placement === 'tabletop') {
-      cfg.x = QT_WORLD.maxX - 0.34;
-      cfg.z = QT_WORLD.maxZ - 0.45;
-      cfg.y = findSurfaceHeightAt(cfg.x, cfg.z, -1);
-      cfg.rotY = -Math.PI / 2;
     } else {
       cfg.x = (QT_WORLD.minX + QT_WORLD.maxX) * 0.5 + (Math.random() - 0.5) * 0.35;
       cfg.y = QT_WORLD.floorY;
@@ -1096,15 +1629,25 @@ function spawnFromCatalog(c, customColor = null) {
   showToast(`${c.name} adicionado. Arraste para posicionar.`);
 }
 
+function getItemRoom(it) {
+  if (it.wall?.startsWith('bn_')) return 'banheiro';
+  if (it.wall?.startsWith('cz_')) return 'cozinha';
+  if (it.wall?.startsWith('qt_')) return 'quintal';
+  return getRoomAt(it.group.position.x, it.group.position.z);
+}
+
 function refreshSceneList() {
   const list = document.getElementById('scene-list');
-  document.getElementById('scene-count').textContent = sceneItems.length;
+  const visible = activeSceneRoom === 'all'
+    ? sceneItems
+    : sceneItems.filter(it => getItemRoom(it) === activeSceneRoom);
+  document.getElementById('scene-count').textContent = visible.length;
   list.innerHTML = '';
-  if (sceneItems.length === 0) {
-    list.innerHTML = `<div class="py-8 px-3 text-center text-xs text-[#57534E]">Nenhum objeto na cena. Escolha um item no Inventário para começar.</div>`;
+  if (visible.length === 0) {
+    list.innerHTML = `<div class="py-8 px-3 text-center text-xs text-[#57534E]">Nenhum objeto neste filtro. Escolha um item no Catálogo para começar.</div>`;
     return;
   }
-  sceneItems.forEach(it => {
+  visible.forEach(it => {
     const active = selectedItem && selectedItem.uid === it.uid;
     const row = document.createElement('div');
     row.className = `flex items-center justify-between gap-2 px-2.5 py-2 rounded-[8px] border text-xs cursor-pointer transition ${active ? 'bg-[#F6EBE5] border-[#A94E2B] text-[#1C1917] font-semibold' : 'bg-white border-[#DDD6CA] text-[#1C1917] hover:bg-[#F1EDE5]'}`;
@@ -1217,6 +1760,7 @@ function applyLightPreset(preset, recordUndo = true) {
     quintalApi.hemiLight.intensity = 0.18;
   }
   document.querySelectorAll('.light-btn').forEach(b => b.classList.toggle('active', b.dataset.light === preset));
+  markShadowsDirty();
 }
 
 function applyBathDoorEnabled(enabled, recordUndo = true) {
@@ -1245,23 +1789,47 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     document.getElementById(btn.dataset.tab).classList.remove('hidden');
   };
 });
-document.querySelectorAll('.cat-btn').forEach(btn => {
+document.getElementById('dd-mount-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openCatalogDropdown('dd-mount');
+});
+document.getElementById('dd-subgroup-trigger')?.addEventListener('click', (e) => {
+  e.stopPropagation();
+  openCatalogDropdown('dd-subgroup');
+});
+document.getElementById('dd-subgroup-search')?.addEventListener('input', () => {
+  renderSubgroupOptions(activeMount, document.getElementById('inventory-search')?.value || '');
+});
+document.getElementById('dd-subgroup-search')?.addEventListener('keydown', (e) => {
+  const list = document.getElementById('dd-subgroup-list');
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    setDropdownHighlight(list, ddState.highlightIdx + 1);
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    setDropdownHighlight(list, ddState.highlightIdx - 1);
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const opts = list ? Array.from(list.querySelectorAll('.ui-dd-option')) : [];
+    const target = opts[ddState.highlightIdx] || opts[0];
+    if (target) target.click();
+  }
+});
+document.addEventListener('pointerdown', (e) => {
+  if (!ddState.openId) return;
+  if (!e.target.closest('#dd-mount') && !e.target.closest('#dd-subgroup')) {
+    closeCatalogDropdowns();
+  }
+});
+document.querySelectorAll('.scene-room-btn').forEach(btn => {
   btn.onclick = () => {
-    document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.scene-room-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
-    activeCat = btn.dataset.cat;
-    renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount);
+    activeSceneRoom = btn.dataset.sroom;
+    refreshSceneList();
   };
 });
-document.querySelectorAll('.mount-btn').forEach(btn => {
-  btn.onclick = () => {
-    document.querySelectorAll('.mount-btn').forEach(b => b.classList.remove('active'));
-    btn.classList.add('active');
-    activeMount = btn.dataset.mount;
-    renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount);
-  };
-});
-document.getElementById('inventory-search').oninput = (e) => renderInventory(activeCat, e.target.value, activeMount);
+document.getElementById('inventory-search').oninput = () => renderInventory();
 
 const sidebar = document.getElementById('sidebar');
 let sidebarOpen = window.innerWidth >= 768;
@@ -1287,23 +1855,71 @@ document.querySelectorAll('.cam-btn').forEach(btn => {
   };
 });
 
-document.getElementById('btn-snap').onclick = (e) => {
+function syncOptionButtons() {
+  const snapBtn = document.getElementById('btn-snap');
+  if (snapBtn) {
+    snapBtn.classList.toggle('active', snapEnabled);
+    const st = snapBtn.querySelector('.opt-state');
+    if (st) st.textContent = snapEnabled ? 'Ligada' : 'Livre';
+  }
+  const cutBtn = document.getElementById('btn-cutaway');
+  if (cutBtn) {
+    cutBtn.classList.toggle('active', cutawayEnabled);
+    const st = cutBtn.querySelector('.opt-state');
+    if (st) st.textContent = cutawayEnabled ? 'Ligada' : 'Desligada';
+  }
+  const doorBtn = document.getElementById('btn-door');
+  if (doorBtn) {
+    doorBtn.classList.toggle('active', doorOpen);
+    const st = doorBtn.querySelector('.opt-state');
+    if (st) st.textContent = doorOpen ? 'Aberta' : 'Fechada';
+  }
+  const perfBtn = document.getElementById('btn-perf-mode');
+  const perfLabel = document.getElementById('perf-mode-label');
+  if (perfBtn) perfBtn.classList.toggle('active', perfMode === 'balanced');
+  if (perfLabel) perfLabel.textContent = perfMode === 'balanced' ? 'Ativo' : 'Qualidade Alta';
+}
+
+function applyPerfMode(mode) {
+  perfMode = mode === 'high' ? 'high' : 'balanced';
+  try { localStorage.setItem(PERF_MODE_STORAGE, perfMode); } catch {}
+  renderer.setPixelRatio(getTargetPixelRatio());
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  const sSize = perfMode === 'high' ? 2048 : 1024;
+  if (doorFill.shadow.mapSize.x !== sSize) {
+    doorFill.shadow.mapSize.set(sSize, sSize);
+    if (doorFill.shadow.map) {
+      doorFill.shadow.map.dispose();
+      doorFill.shadow.map = null;
+    }
+  }
+  markShadowsDirty();
+  syncOptionButtons();
+}
+
+document.getElementById('btn-snap').onclick = () => {
   snapEnabled = !snapEnabled;
-  e.currentTarget.classList.toggle('active', snapEnabled);
+  syncOptionButtons();
   showToast(snapEnabled ? 'Grade 10 cm ativada' : 'Movimento livre ativado');
 };
-document.getElementById('btn-cutaway').onclick = (e) => {
+document.getElementById('btn-cutaway').onclick = () => {
   cutawayEnabled = !cutawayEnabled;
-  e.currentTarget.classList.toggle('active', cutawayEnabled);
+  syncOptionButtons();
+  markShadowsDirty();
   showToast(cutawayEnabled ? 'Paredes automáticas ligadas' : 'Todas as paredes visíveis');
 };
-document.getElementById('btn-door').onclick = (e) => {
+document.getElementById('btn-door').onclick = () => {
   doorOpen = !doorOpen;
   doorTargetAngle = doorOpen ? Math.PI * 0.52 : 0;
   cozinhaApi.setDoorOpen('cz_open_porta_ext', doorOpen ? 0.55 : 0);
   banheiroApi.setDoorOpen('opening_passage_01', doorOpen ? 0.88 : 0);
-  e.currentTarget.classList.toggle('active', doorOpen);
+  syncOptionButtons();
+  markShadowsDirty();
 };
+document.getElementById('btn-perf-mode')?.addEventListener('click', () => {
+  applyPerfMode(perfMode === 'balanced' ? 'high' : 'balanced');
+  showToast(perfMode === 'balanced' ? 'Modo Leve ativado (mais FPS)' : 'Qualidade Alta ativada');
+});
 document.getElementById('btn-clean').onclick = () => {
   const clutter = sceneItems.filter(i => i.isClutter);
   if (clutter.length === 0) {
@@ -1370,7 +1986,7 @@ document.getElementById('input-import-custom')?.addEventListener('change', async
       thumbGen.renderItem(item);
     });
     saveCustomCatalog(getCustomItems());
-    renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount);
+    renderInventory();
     showToast(`${added.length} item(ns) customizado(s) importado(s)`);
   } catch (err) {
     showToast(`Erro ao importar JSON: ${err.message}`);
@@ -1388,7 +2004,11 @@ const fpMode = createFpMode({
   setSidebarOpen: (v) => { sidebarOpen = v; },
   clearCamAnim: () => { camAnim = null; },
   selectItem,
-  showToast
+  showToast,
+  shouldStartLook: () => !fpHitItemThisDown && !carryingItem && !dragMode,
+  onShortEmptyClick: () => {
+    if (!fpHitItemThisDown && !carryingItem && selectedItem) selectItem(null);
+  }
 });
 
 const aiArchitect = createAiArchitect({
@@ -1401,7 +2021,7 @@ const aiArchitect = createAiArchitect({
   applyFloorStyle,
   applyLightPreset,
   selectItem,
-  renderInventory: () => renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount),
+  renderInventory: () => renderInventory(),
   thumbGen,
   showToast
 });
@@ -1412,12 +2032,44 @@ const githubSync = createGithubSyncUi({
   hydrateCustomCatalog,
   saveCustomCatalog,
   restoreFromSnapshot,
-  renderInventory: () => renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount),
+  renderInventory: () => renderInventory(),
   showToast
 });
 
 window.addEventListener('keydown', (e) => {
+  if (isAnyCatalogDropdownOpen()) {
+    const { list } = getDropdownEls(ddState.openId);
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      closeCatalogDropdowns(ddState.openId);
+      return;
+    }
+    if (e.target.id !== 'dd-subgroup-search') {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        setDropdownHighlight(list, ddState.highlightIdx + 1);
+        return;
+      }
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        setDropdownHighlight(list, ddState.highlightIdx - 1);
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const opts = list ? Array.from(list.querySelectorAll('.ui-dd-option')) : [];
+        const target = opts[ddState.highlightIdx] || opts[0];
+        if (target) target.click();
+        return;
+      }
+    }
+  }
   if (e.key === 'Escape') {
+    if (carryingItem) {
+      stopCarry(true);
+      return;
+    }
     if (githubSync.isOpen()) {
       githubSync.closeModal();
       return;
@@ -1436,25 +2088,33 @@ window.addEventListener('keydown', (e) => {
     }
   }
   if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT' || e.target.tagName === 'TEXTAREA') return;
+  const k = e.key.toLowerCase();
+  if (selectedItem && (k === 'g' || k === 'r' || k === 'q' || k === 'delete' || k === 'backspace')) {
+    if (k === 'g') {
+      if (carryingItem && carryingItem.uid === selectedItem.uid) stopCarry(true);
+      else startCarry(selectedItem);
+      return;
+    }
+    if (k === 'r') { rotateSelectedBy(15); markShadowsDirty(); return; }
+    if (k === 'q') { rotateSelectedBy(-15); markShadowsDirty(); return; }
+    if (k === 'delete' || k === 'backspace') { removeSceneItem(selectedItem, true); return; }
+  }
   if (fpMode.active) {
     fpMode.handleKeyDown(e);
     return;
   }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+  if ((e.ctrlKey || e.metaKey) && k === 'z') {
     e.preventDefault();
     document.getElementById('btn-undo').click();
     return;
   }
-  if (e.key.toLowerCase() === 'v') {
+  if (k === 'v') {
     fpMode.enter();
     return;
   }
   if (!selectedItem) return;
-  const k = e.key.toLowerCase();
-  if (k === 'r' || k === 'e') rotateSelectedBy(15);
-  else if (k === 'q') rotateSelectedBy(-15);
+  if (k === 'e') rotateSelectedBy(15);
   else if (k === 'd') duplicateSelected();
-  else if (k === 'delete' || k === 'backspace') removeSceneItem(selectedItem, true);
   else if (k === 'escape') selectItem(null);
 });
 
@@ -1482,6 +2142,12 @@ const qtWorldNormals = {
   west:  new THREE.Vector3(1, 0,  0)
 };
 
+const _camVec = new THREE.Vector3();
+const _centerQ = new THREE.Vector3(0, 1.1, 0);
+const _centerC = new THREE.Vector3((CZ_WORLD.minX + CZ_WORLD.maxX) * 0.5, 0.9, (CZ_WORLD.minZ + CZ_WORLD.maxZ) * 0.5);
+const _centerB = new THREE.Vector3((BN_WORLD.minX + BN_WORLD.maxX) * 0.5, BN_WORLD.floorY + 1.0, (BN_WORLD.minZ + BN_WORLD.maxZ) * 0.5);
+const _centerQt = new THREE.Vector3((QT_WORLD.minX + QT_WORLD.maxX) * 0.5, QT_WORLD.floorY + 1.0, (QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5);
+
 function updateCutaway() {
   if (!cutawayEnabled || fpMode.active) {
     Object.values(wallGroups).forEach(w => (w.visible = true));
@@ -1491,14 +2157,13 @@ function updateCutaway() {
     Object.values(banheiroApi.shell.walls).forEach(w => (w.visible = true));
     banheiroApi.shell.ceiling.visible = true;
     Object.values(quintalApi.shell.walls).forEach(w => (w.visible = true));
-    quintalApi.shell.ceiling.visible = true;
     sceneItems.forEach(it => (it.group.visible = true));
     return;
   }
 
-  const camVecQ = camera.position.clone().sub(new THREE.Vector3(0, 1.1, 0)).normalize();
+  _camVec.copy(camera.position).sub(_centerQ).normalize();
   Object.keys(wallGroups).forEach(name => {
-    const dot = wallNormals[name].dot(camVecQ);
+    const dot = wallNormals[name].dot(_camVec);
     const outside =
       (name === 'north' && camera.position.z < -HALF_D + 0.05) ||
       (name === 'south' && camera.position.z >  HALF_D - 0.05) ||
@@ -1514,10 +2179,9 @@ function updateCutaway() {
   });
   ceilingGroup.visible = camera.position.y < ROOM_H - 0.25 && camera.position.z > -HALF_D - 0.2 && camera.position.z < HALF_D + 0.3;
 
-  const czCenter = new THREE.Vector3((CZ_WORLD.minX + CZ_WORLD.maxX) * 0.5, 0.9, (CZ_WORLD.minZ + CZ_WORLD.maxZ) * 0.5);
-  const camVecC = camera.position.clone().sub(czCenter).normalize();
+  _camVec.copy(camera.position).sub(_centerC).normalize();
   Object.keys(cozinhaApi.shell.walls).forEach(name => {
-    const dot = czWorldNormals[name].dot(camVecC);
+    const dot = czWorldNormals[name].dot(_camVec);
     const outside =
       (name === 'north' && camera.position.z > CZ_WORLD.maxZ - 0.05) ||
       (name === 'south' && camera.position.z < CZ_WORLD.minZ + 0.05) ||
@@ -1531,10 +2195,9 @@ function updateCutaway() {
   });
   cozinhaApi.shell.ceiling.visible = camera.position.y < (CZ_WORLD.floorY + 2.35) && camera.position.z > HALF_D;
 
-  const bnCenter = new THREE.Vector3((BN_WORLD.minX + BN_WORLD.maxX) * 0.5, BN_WORLD.floorY + 1.0, (BN_WORLD.minZ + BN_WORLD.maxZ) * 0.5);
-  const camVecB = camera.position.clone().sub(bnCenter).normalize();
+  _camVec.copy(camera.position).sub(_centerB).normalize();
   Object.keys(banheiroApi.shell.walls).forEach(name => {
-    const dot = bnWorldNormals[name].dot(camVecB);
+    const dot = bnWorldNormals[name].dot(_camVec);
     const outside =
       (name === 'north' && camera.position.z < BN_WORLD.minZ + 0.05) ||
       (name === 'south' && camera.position.z > BN_WORLD.maxZ - 0.05) ||
@@ -1548,10 +2211,9 @@ function updateCutaway() {
   });
   banheiroApi.shell.ceiling.visible = camera.position.y < (BN_WORLD.floorY + BN_WORLD.height - 0.25) && camera.position.z < -HALF_D;
 
-  const qtCenter = new THREE.Vector3((QT_WORLD.minX + QT_WORLD.maxX) * 0.5, QT_WORLD.floorY + 1.0, (QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5);
-  const camVecQt = camera.position.clone().sub(qtCenter).normalize();
+  _camVec.copy(camera.position).sub(_centerQt).normalize();
   Object.keys(quintalApi.shell.walls).forEach(name => {
-    const dot = qtWorldNormals[name].dot(camVecQt);
+    const dot = qtWorldNormals[name].dot(_camVec);
     const outside =
       (name === 'north' && camera.position.z < QT_WORLD.minZ + 0.05) ||
       (name === 'south' && camera.position.z > QT_WORLD.maxZ - 0.05) ||
@@ -1565,12 +2227,11 @@ function updateCutaway() {
       quintalApi.shell.walls[name].visible = !(outside && dot < -0.12);
     }
   });
-  quintalApi.shell.ceiling.visible = camera.position.y < (QT_WORLD.floorY + QT_WORLD.height - 0.25) && camera.position.z < -HALF_D;
 
   sceneItems.forEach(it => {
     if (it.placement === 'ceiling') {
       const room = getRoomAt(it.group.position.x, it.group.position.z);
-      if (room === 'quintal') it.group.visible = quintalApi.shell.ceiling.visible;
+      if (room === 'quintal') it.group.visible = true;
       else if (room === 'banheiro') it.group.visible = banheiroApi.shell.ceiling.visible;
       else if (room === 'cozinha') it.group.visible = cozinhaApi.shell.ceiling.visible;
       else it.group.visible = ceilingGroup.visible;
@@ -1600,11 +2261,16 @@ function animate() {
   requestAnimationFrame(animate);
   const delta = clock.getDelta();
 
-  doorPivot.rotation.y += (doorTargetAngle - doorPivot.rotation.y) * 0.12;
+  const doorDiff = doorTargetAngle - doorPivot.rotation.y;
+  if (Math.abs(doorDiff) > 0.002) {
+    doorPivot.rotation.y += doorDiff * 0.12;
+    markShadowsDirty();
+  }
   quintalApi.update(delta);
 
   if (fpMode.active) {
     fpMode.update(delta);
+    if (carryingItem) updateCarry();
   } else {
     if (camAnim) {
       camAnim.t = Math.min(1, camAnim.t + 0.055);
@@ -1623,6 +2289,7 @@ function animate() {
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.updateProjectionMatrix();
+  renderer.setPixelRatio(getTargetPixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
 });
 
@@ -1631,6 +2298,7 @@ function bootStudio() {
   try {
     // Hidrata catalogo customizado antes de restaurar snapshot e renderizar inventario
     hydrateCustomCatalog(loadCustomCatalog());
+    syncOptionButtons();
 
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
@@ -1641,6 +2309,7 @@ function bootStudio() {
     }
 
     renderInventory();
+    markShadowsDirty();
     animate();
     // Busca estado mais recente no GitHub sem bloquear o boot
     githubSync.autoLoadOnBoot();

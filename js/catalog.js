@@ -2,6 +2,8 @@
 // CATALOGO COMPLETO (51 BASE + 334 EXTRA = 385 ITENS + CUSTOM) + ORIGINAIS (9)
 // =============================================================================
 import { EXTRA_CATALOG } from './extra_catalog.js';
+import { BOTANICAL_CATALOG } from './botanical_catalog.js';
+import { SHELVES_DECOR_CATALOG } from './shelves_decor_catalog.js';
 
 const BASE_CATALOG = [
   // --- MÓVEIS (10) ---
@@ -14,11 +16,11 @@ const BASE_CATALOG = [
   { id: 'armchair',       name: 'Poltrona Confortável',     cat: 'furniture', placement: 'floor',    w: 0.76, d: 0.74, h: 0.82, dims: '76×74 cm',  defaultColor: '#8aa693' },
   { id: 'pouf_round',     name: 'Puff Redondo',             cat: 'furniture', placement: 'floor',    w: 0.46, d: 0.46, h: 0.42, dims: 'Ø 46 cm',   defaultColor: '#c4969a' },
   { id: 'tv_console',     name: 'Rack com TV 43"',          cat: 'furniture', placement: 'floor',    w: 1.30, d: 0.40, h: 1.24, dims: '130×40 cm', defaultColor: '#8b5e3c', isSurface: true, surfaceHeight: 0.52 },
-  { id: 'industrial_shf', name: 'Estante Industrial',       cat: 'furniture', placement: 'floor',    w: 0.82, d: 0.36, h: 1.78, dims: '82×36 cm',  defaultColor: '#c8a97e' },
+  { id: 'industrial_shf', name: 'Estante Industrial',       cat: 'furniture', placement: 'floor',    w: 0.82, d: 0.36, h: 1.78, dims: '82×36 cm',  defaultColor: '#c8a97e', isSurface: true, surfaceHeight: 1.754, surfaceHeights: [0.154, 0.554, 0.954, 1.354, 1.754] },
 
   // --- PAREDE (8) ---
   { id: 'headboard',      name: 'Cabeceira Estofada',       cat: 'wall',      placement: 'wall',     w: 1.02, d: 0.08, h: 0.65, dims: '102×65 cm', defaultColor: '#c4969a', defaultY: 0.88 },
-  { id: 'wall_shelf',     name: 'Prateleira c/ Livros',     cat: 'wall',      placement: 'wall',     w: 0.90, d: 0.22, h: 0.28, dims: '90×22 cm',  defaultColor: '#c8a97e', defaultY: 1.58 },
+  { id: 'wall_shelf',     name: 'Prateleira c/ Livros',     cat: 'wall',      placement: 'wall',     w: 0.90, d: 0.22, h: 0.28, dims: '90×22 cm',  defaultColor: '#c8a97e', defaultY: 1.58, isSurface: true, surfaceHeight: -0.042, surfaceHeights: [-0.042] },
   { id: 'art_trio',       name: 'Trio de Quadros',          cat: 'wall',      placement: 'wall',     w: 1.12, d: 0.04, h: 0.48, dims: '112×48 cm', defaultColor: '#1e293b', defaultY: 1.65 },
   { id: 'art_botanical',  name: 'Quadro Botânico Grande',   cat: 'wall',      placement: 'wall',     w: 0.62, d: 0.04, h: 0.82, dims: '62×82 cm',  defaultColor: '#8b5e3c', defaultY: 1.58 },
   { id: 'mirror_full',    name: 'Espelho Corpo Inteiro',    cat: 'wall',      placement: 'wall',     w: 0.56, d: 0.04, h: 1.58, dims: '56×158 cm', defaultColor: '#1e293b', defaultY: 1.02 },
@@ -78,11 +80,40 @@ const BASE_CATALOG = [
   { id: 'qt_pochete_01',         name: 'Pochete Preta',            cat: 'bath_laundry', placement: 'tabletop', w: 0.24, d: 0.12, h: 0.10, dims: '24×12 cm',   defaultColor: '#1f2023' }
 ];
 
-export const CATALOG = [...BASE_CATALOG, ...EXTRA_CATALOG];
+// Enriquece estantes e prateleiras existentes com suporte multi-andar para empilhar itens
+const SURFACE_PATCHES = {
+  shelf_floating_140: { isSurface: true, surfaceHeight: 0.02, surfaceHeights: [0.02] },
+  shelf_picture_ledge: { isSurface: true, surfaceHeight: -0.015, surfaceHeights: [-0.015] },
+  shelf_corner_l: { isSurface: true, surfaceHeight: 0.02, surfaceHeights: [0.02] },
+  shelf_box_niche: { isSurface: true, surfaceHeight: 0.14, surfaceHeights: [-0.12, 0.14] },
+  shelf_hex_trio: { isSurface: true, surfaceHeight: 0.0, surfaceHeights: [-0.16, 0.0, 0.16] },
+  shelf_ladder_5: { isSurface: true, surfaceHeight: 1.56, surfaceHeights: [0.24, 0.57, 0.90, 1.23, 1.56] },
+  shelf_cube_2x4: { isSurface: true, surfaceHeight: 1.48, surfaceHeights: [0.38, 0.74, 1.11, 1.48] },
+  shelf_cube_3x3: { isSurface: true, surfaceHeight: 1.12, surfaceHeights: [0.38, 0.75, 1.12] },
+  shelf_book_tall_slim: { isSurface: true, surfaceHeight: 1.66, surfaceHeights: [0.28, 0.62, 0.96, 1.30, 1.66] },
+  tv_rack_slatted: { isSurface: true, surfaceHeight: 0.52, surfaceHeights: [0.52] },
+  console_hall_slim: { isSurface: true, surfaceHeight: 0.80, surfaceHeights: [0.80] },
+  nightstand_rustic: { isSurface: true, surfaceHeight: 0.54, surfaceHeights: [0.54] },
+  coffee_bar_cabinet: { isSurface: true, surfaceHeight: 0.88, surfaceHeights: [0.88] },
+  desk_compact_90: { isSurface: true, surfaceHeight: 0.75, surfaceHeights: [0.75] },
+  dining_table_round_80: { isSurface: true, surfaceHeight: 0.75, surfaceHeights: [0.75] },
+  coffee_table_round: { isSurface: true, surfaceHeight: 0.42, surfaceHeights: [0.42] }
+};
+
+const PATCHED_EXTRA_CATALOG = EXTRA_CATALOG.map(item => (
+  SURFACE_PATCHES[item.id] ? { ...item, ...SURFACE_PATCHES[item.id] } : item
+));
+
+export const CATALOG = [
+  ...BASE_CATALOG,
+  ...BOTANICAL_CATALOG,
+  ...SHELVES_DECOR_CATALOG,
+  ...PATCHED_EXTRA_CATALOG
+];
 
 export const ORIGINAL_META = {
   orig_bed:        { id: 'orig_bed',        name: 'Cama Box Baú (Original)',    placement: 'floor', w: 1.92, d: 0.92, h: 0.56, defaultColor: '#c4969a' },
-  orig_bookcase:   { id: 'orig_bookcase',   name: 'Estante Branca (Original)',  placement: 'floor', w: 0.88, d: 0.34, h: 1.66, defaultColor: '#f4f4f5' },
+  orig_bookcase:   { id: 'orig_bookcase',   name: 'Estante Branca (Original)',  placement: 'floor', w: 0.88, d: 0.34, h: 1.66, defaultColor: '#f4f4f5', isSurface: true, surfaceHeight: 1.652, surfaceHeights: [0.45, 0.73, 1.03, 1.33, 1.652] },
   orig_shoerack:   { id: 'orig_shoerack',   name: 'Sapateira Preta (Original)', placement: 'floor', w: 0.58, d: 0.28, h: 0.96, defaultColor: '#1e293b' },
   orig_backpacks:  { id: 'orig_backpacks',  name: 'Mochilas e Bolsas',          placement: 'floor', w: 1.65, d: 0.46, h: 0.46, defaultColor: '#1e293b' },
   orig_bin:        { id: 'orig_bin',        name: 'Caixa Organizadora Preta',   placement: 'floor', w: 0.34, d: 0.28, h: 0.30, defaultColor: '#1e293b' },
@@ -128,4 +159,163 @@ export function hydrateCustomCatalog(items) {
   for (let i = items.length - 1; i >= 0; i--) {
     registerCustomItem(items[i]);
   }
+}
+
+// =============================================================================
+// CLASSIFICACAO HIERARQUICA DO CATALOGO (ENCAIXE -> SUBGRUPO)
+// =============================================================================
+export const SUBGROUPS_BY_MOUNT = {
+  all: [
+    'Estantes e Nichos',
+    'Armários e Cômodas',
+    'Camas',
+    'Sofás e Poltronas',
+    'Mesas e Escrivaninhas',
+    'Cadeiras e Bancos',
+    'Plantas',
+    'Tapetes',
+    'Decoração e Livros',
+    'Vasos, Velas e Aromas',
+    'Quadros e Arte',
+    'Espelhos',
+    'Iluminação',
+    'Cozinha e Eletro',
+    'Banheiro e Lavanderia',
+    'Tech e Extras',
+    'Customizados IA'
+  ],
+  floor: [
+    'Estantes e Nichos',
+    'Armários e Cômodas',
+    'Camas',
+    'Sofás e Poltronas',
+    'Mesas e Escrivaninhas',
+    'Cadeiras e Bancos',
+    'Plantas',
+    'Tapetes',
+    'Iluminação',
+    'Cozinha e Eletro',
+    'Banheiro e Lavanderia',
+    'Tech e Extras',
+    'Customizados IA'
+  ],
+  wall: [
+    'Prateleiras e Nichos',
+    'Plantas Pendentes',
+    'Quadros e Arte',
+    'Espelhos',
+    'Iluminação',
+    'Cabeceiras e Cortinas',
+    'Banheiro e Lavanderia',
+    'Cozinha e Eletro',
+    'Tech e Extras',
+    'Customizados IA'
+  ],
+  tabletop: [
+    'Plantas de Prateleira',
+    'Decoração e Livros',
+    'Vasos, Velas e Aromas',
+    'Iluminação',
+    'Cozinha e Eletro',
+    'Banheiro e Lavanderia',
+    'Tech e Som',
+    'Customizados IA'
+  ],
+  ceiling: [
+    'Plantas Suspensas',
+    'Pendentes e Lustres',
+    'Plafons',
+    'Outros',
+    'Customizados IA'
+  ]
+};
+
+export function getCatalogSubgroup(item, mountContext = 'all') {
+  if (!item) return 'Tech e Extras';
+  if (item.isCustom) return 'Customizados IA';
+
+  const id = (item.id || '').toLowerCase();
+  const n = (item.name || '').toLowerCase();
+  const p = item.placement || 'floor';
+  const c = item.cat || '';
+
+  const isPlant = id.startsWith('bot_') || id.startsWith('plant_') ||
+    /planta|jiboia|samambaia|costela|ficus|palmeira|zamioculca|oliveira|orquídea|orquidea|suculenta|cacto|hera|clorofito|peperômia|peperomia|rhipsalis|filodendro|strelitzia|ave-do-paraíso|colar de pérolas|pampas/.test(n);
+
+  if (mountContext === 'ceiling' || (mountContext === 'all' && p === 'ceiling')) {
+    if (isPlant) return 'Plantas Suspensas';
+    if (mountContext === 'ceiling') {
+      if (/plafon|trilho|spot/.test(n) || /plafon|track/.test(id)) return 'Plafons';
+      if (/pendente|lustre|globo|luminária|luminaria/.test(n) || c === 'lighting') return 'Pendentes e Lustres';
+      return 'Outros';
+    }
+  }
+
+  if (p === 'wall') {
+    if (isPlant) return mountContext === 'wall' ? 'Plantas Pendentes' : 'Plantas';
+    if (/pratel|nicho|canaleta|estante|rack|suporte/.test(n) || id.startsWith('shf_') || id.includes('shelf')) {
+      if (c === 'bathroom' || c === 'bath_laundry' || id.startsWith('bn_') || id.startsWith('qt_')) {
+        return 'Banheiro e Lavanderia';
+      }
+      if (c === 'kitchen' && !/pratel/.test(n)) return 'Cozinha e Eletro';
+      return mountContext === 'wall' ? 'Prateleiras e Nichos' : 'Estantes e Nichos';
+    }
+    if (/espelho/.test(n) || id.includes('mirror')) return 'Espelhos';
+    if (/quadro|arte|pôster|poster|tela|placa|relógio|relogio|flâmula|flamula|painel decor/.test(n) || id.startsWith('art_') || id.includes('clock')) {
+      return 'Quadros e Arte';
+    }
+    if (/cabeceira|cortina|persiana/.test(n) || id.includes('headboard') || id.includes('curtain')) {
+      return mountContext === 'wall' ? 'Cabeceiras e Cortinas' : 'Camas';
+    }
+    if (c === 'lighting') return 'Iluminação';
+    if (c === 'bathroom' || c === 'bath_laundry' || id.startsWith('bn_') || id.startsWith('qt_')) return 'Banheiro e Lavanderia';
+    if (c === 'kitchen' || c === 'appliances') return 'Cozinha e Eletro';
+    return mountContext === 'wall' ? 'Tech e Extras' : 'Tech e Extras';
+  }
+
+  if (p === 'tabletop') {
+    if (isPlant) return mountContext === 'tabletop' ? 'Plantas de Prateleira' : 'Plantas';
+    if (c === 'lighting' || /abajur|luminária|luminaria|velas? led/.test(n)) return 'Iluminação';
+    if (c === 'tech' || /som|caixa de som|fone|console|notebook|monitor|tablet|vitrola|alexa|router|teclado|mouse|controle/.test(n)) {
+      return mountContext === 'tabletop' ? 'Tech e Som' : 'Tech e Extras';
+    }
+    if (c === 'bathroom' || c === 'bath_laundry' || id.startsWith('bn_') || id.startsWith('qt_')) return 'Banheiro e Lavanderia';
+    if (c === 'kitchen' || c === 'appliances' || /air fryer|cafeteira|batedeira|torradeira|liquidificador|fogão|micro|forno|chaleira|escorredor|panela|prato/.test(n)) {
+      return 'Cozinha e Eletro';
+    }
+    if (/vela|difusor|incens|vaso|garrafa|cerâmica|ceramica|pote|bowl|bandeja|trio/.test(n) && !/pampas/.test(n)) {
+      return 'Vasos, Velas e Aromas';
+    }
+    if (/livro|porta-retrato|escultura|arco|nó|globo|relógio|relogio|caixa|espelho|câmera|camera|busto|bule|caneca|decor/.test(n) || id.startsWith('dec_') || c === 'decor') {
+      return 'Decoração e Livros';
+    }
+    return 'Decoração e Livros';
+  }
+
+  // Floor (e fallback geral)
+  if (isPlant) return 'Plantas';
+  if (/tapete|passadeira|capacho|yoga/.test(n) || id.startsWith('rug_')) return 'Tapetes';
+  if (c === 'lighting') return 'Iluminação';
+  if (/estante|nicho|rack|livreiro|sapateira|arara|pratel|escada/.test(n) || id.startsWith('shf_') || id.includes('shelf') || id.includes('bookcase') || id.includes('clothes_rack')) {
+    return 'Estantes e Nichos';
+  }
+  if (/guarda-roupa|cômoda|comoda|armário|armario|buffet|dispensa|gaveteiro|sapateira|baú|bau|balcão|balcao|aparador|cabinet/.test(n) || id.includes('wardrobe') || id.includes('dresser')) {
+    if (c === 'kitchen' && !/aparador|buffet/.test(n)) return 'Cozinha e Eletro';
+    if (c === 'bathroom' || c === 'bath_laundry') return 'Banheiro e Lavanderia';
+    return 'Armários e Cômodas';
+  }
+  if (/cama|beliche|colchão|colchao|box/.test(n) || id.includes('bed')) return 'Camas';
+  if (/sofá|sofa|poltrona|puff|chaise|recamier|futon|bean/.test(n) || id.includes('sofa') || id.includes('armchair') || id.includes('pouf')) {
+    return 'Sofás e Poltronas';
+  }
+  if (/mesa|escrivaninha|penteadeira|bancada|ilha/.test(n) || id.includes('desk') || id.includes('table') || id.includes('nightstand')) {
+    if (id.startsWith('cz_') || (c === 'kitchen' && /pia|fogão|bancada/.test(n))) return 'Cozinha e Eletro';
+    return 'Mesas e Escrivaninhas';
+  }
+  if (/cadeira|banqueta|banco/.test(n) || id.includes('chair') || id.includes('stool') || id.includes('bench')) {
+    return 'Cadeiras e Bancos';
+  }
+  if (c === 'bathroom' || c === 'bath_laundry' || id.startsWith('bn_') || id.startsWith('qt_')) return 'Banheiro e Lavanderia';
+  if (c === 'kitchen' || c === 'appliances' || id.startsWith('cz_')) return 'Cozinha e Eletro';
+  return 'Tech e Extras';
 }

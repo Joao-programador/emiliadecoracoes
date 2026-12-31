@@ -483,7 +483,6 @@ export function createQuintal(THREE, options = {}) {
   eastTex.bumpTex.repeat.copy(eastTex.colorTex.repeat);
 
   const floorTex = createFloorTextures();
-  const ceilingTex = createCeilingTexture();
 
   const wallMatSouthNorth = trackMat(
     new THREE.MeshStandardMaterial({
@@ -541,14 +540,6 @@ export function createQuintal(THREE, options = {}) {
     })
   );
 
-  const ceilingMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: ceilingTex,
-      roughness: 0.95,
-      metalness: 0.02,
-    })
-  );
-
   const aluminumMat = trackMat(
     new THREE.MeshStandardMaterial({
       color: 0xb7bec4,
@@ -590,13 +581,13 @@ export function createQuintal(THREE, options = {}) {
   );
 
   const frostedGlassMat = trackMat(
-    new THREE.MeshPhysicalMaterial({
+    new THREE.MeshStandardMaterial({
       color: 0xdbe3e6,
-      roughness: 0.42,
-      metalness: 0.05,
-      transmission: 0.35,
+      roughness: 0.36,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.52,
+      opacity: 0.45,
+      side: THREE.DoubleSide,
     })
   );
 
@@ -632,29 +623,7 @@ export function createQuintal(THREE, options = {}) {
   applyShadowFlags(floorGroup, false, receiveShadows);
   shellGroup.add(floorGroup);
 
-  // Cobertura / Laje (y = DIM.height)
-  const ceilingGroup = new THREE.Group();
-  ceilingGroup.name = "ceiling";
-  ceilingGroup.userData = { isCeiling: true, room: "quintal" };
-  ceilingGroup.visible = Boolean(showCeiling);
-
-  const slabH = 0.12;
-  const ceilingGeo = trackGeo(
-    new THREE.BoxGeometry(DIM.width + DIM.wallT * 2, slabH, DIM.depth + DIM.wallT * 2)
-  );
-  const ceilingMesh = new THREE.Mesh(ceilingGeo, [
-    wallOuterMat,
-    wallOuterMat,
-    wallOuterMat,
-    ceilingMat,
-    wallOuterMat,
-    wallOuterMat,
-  ]);
-  ceilingMesh.position.set((DIM.minX + DIM.maxX) * 0.5, DIM.height + slabH * 0.5, -DIM.depth * 0.5);
-  ceilingMesh.userData = { isCeiling: true, room: "quintal" };
-  ceilingGroup.add(ceilingMesh);
-  applyShadowFlags(ceilingGroup, castShadows, receiveShadows);
-  shellGroup.add(ceilingGroup);
+  // Area externa a ceu aberto (sem cobertura)
 
   // Parede SOUTH (z = 0, extrudada para +Z, vão aberto da porta do quarto sem folha)
   const southShape = new THREE.Shape();
@@ -1191,12 +1160,12 @@ export function createQuintal(THREE, options = {}) {
     const group = new T.Group();
     group.name = "qt_galao_agua_01";
 
-    const bottleMat = new T.MeshPhysicalMaterial({
+    const bottleMat = new T.MeshStandardMaterial({
       color: 0xaad0ea,
-      roughness: 0.2,
-      metalness: 0.02,
+      roughness: 0.22,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.72,
+      opacity: 0.68,
     });
     const labelMat = new T.MeshStandardMaterial({ color: 0x2a66ad, roughness: 0.48 });
     const capMat = new T.MeshStandardMaterial({ color: 0x1e4c8f, roughness: 0.42 });
@@ -1508,7 +1477,7 @@ export function createQuintal(THREE, options = {}) {
     root,
     shell: {
       floor: floorGroup,
-      ceiling: ceilingGroup,
+      ceiling: null,
       walls: {
         north: wallNorth,
         south: wallSouth,

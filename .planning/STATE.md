@@ -1,7 +1,7 @@
 # State — Emília Decorações (Studio 3D)
 
-- **Current Phase:** Complete (Phases 1-6)
-- **Last Completed Phase:** Phase 6
+- **Current Phase:** Complete (Phases 1-7)
+- **Last Completed Phase:** Phase 7
 - **Server:** Running (`http://localhost:8000`)
 - **Git Remote:** `https://github.com/Joao-programador/emiliadecoracoes.git`
 - **Antislop Mode:** 1 (DURING)
@@ -16,3 +16,4 @@
 - [x] Phase 4 — Light editorial UI + contrast audit + single-row 1440px header + full browser audit + Delivery Gate + commit/push
 - [x] Phase 5 — Arquiteta IA (Gemini REST `gemini-helium`, gitignored local key, custom catalog CRUD + Export/Import JSON, single `pushUndo()`) + live browser verify + commit/push
 - [x] Phase 6 — Quintal integration (`js/quintal.js` + 8 `qt_*` items + aligned window + cutaway + `fpMode`/minimapa + AI) + GitHub API cloud sync (`js/github_sync.js` + `state/studio_state.json`) + browser verify + commit/push + GitHub Pages
+- [x] Phase 7 — Interactive FP editing/carry, decluttered UI (4 tabs), solid bathroom sink, open-sky quintal, 50 new botanical/shelf/decor 3D models, multi-tier shelf stacking, GPU/FPS optimizations, bathroom step Z-fighting fix, custom Select & searchable Combobox filters + commit/push

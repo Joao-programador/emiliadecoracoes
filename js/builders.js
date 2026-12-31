@@ -7,18 +7,24 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { FURNITURE_BUILDERS, RECIPES_FURNITURE } from './builders_furniture.js';
 import { APPLIANCES_BATH_BUILDERS, RECIPES_APPLIANCES_BATH } from './builders_appliances_bath.js';
 import { DECOR_LIGHTING_BUILDERS, RECIPES_DECOR_LIGHTING } from './builders_decor_lighting.js';
+import { BOTANICAL_BUILDERS, RECIPES_BOTANICAL } from './builders_botanical.js';
+import { SHELVES_DECOR_BUILDERS, RECIPES_SHELVES_DECOR } from './builders_shelves_decor.js';
 import { buildCustomArchetypeModel } from './custom_catalog.js';
 
 export const PARAMETRIC_BUILDERS = {
   ...FURNITURE_BUILDERS,
   ...APPLIANCES_BATH_BUILDERS,
-  ...DECOR_LIGHTING_BUILDERS
+  ...DECOR_LIGHTING_BUILDERS,
+  ...BOTANICAL_BUILDERS,
+  ...SHELVES_DECOR_BUILDERS
 };
 
 export const MODEL_RECIPES = {
   ...RECIPES_FURNITURE,
   ...RECIPES_APPLIANCES_BATH,
-  ...RECIPES_DECOR_LIGHTING
+  ...RECIPES_DECOR_LIGHTING,
+  ...RECIPES_BOTANICAL,
+  ...RECIPES_SHELVES_DECOR
 };
 
 export function applySelectiveTint(group, colorHex, meta, forceCollect = false) {

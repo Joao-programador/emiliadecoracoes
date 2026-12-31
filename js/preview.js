@@ -10,7 +10,7 @@ export class ThumbnailGenerator {
   constructor(THREE, buildModel) {
     this.THREE = THREE;
     this.buildModel = buildModel;
-    this.size = 180;
+    this.size = 140;
     this.queue = [];
     this.enqueued = new Set();
     this.rafScheduled = false;
@@ -82,6 +82,10 @@ export class ThumbnailGenerator {
     } else if (catalogItem.id.startsWith('rug_') || catalogItem.id === 'doormat_coir' || catalogItem.id === 'yoga_mat_flat' || catalogItem.id === 'bath_mat_plush') {
       this.contactShadow.visible = false;
       this.camera.position.set(center.x, center.y + dist * 0.92, center.z + dist * 0.55);
+    } else if (catalogItem.placement === 'tabletop' && box3.min.y < -0.05) {
+      // Plantas pendentes de prateleira com ramos caindo abaixo de y=0
+      this.contactShadow.visible = false;
+      this.camera.position.set(center.x + dist * 0.58, center.y + dist * 0.14, center.z + dist * 0.90);
     } else {
       this.contactShadow.visible = true;
       this.contactShadow.position.set(center.x, box3.min.y + 0.002, center.z);
@@ -151,7 +155,7 @@ export class ThumbnailGenerator {
     requestAnimationFrame(() => {
       this.rafScheduled = false;
       let rendered = 0;
-      while (rendered < 2 && this.queue.length > 0) {
+      while (rendered < 1 && this.queue.length > 0) {
         const entry = this.queue.shift();
         this.enqueued.delete(entry.img);
         if (!entry.img.isConnected) continue;
@@ -262,7 +266,11 @@ export function createPreviewModal(THREE, buildModel, onAddItem) {
       this.stageGroup.add(group);
 
       const maxDim = Math.max(size.x, size.y, size.z, 0.25);
-      this.baseDisc.visible = this.currentItem.placement !== 'wall' && this.currentItem.placement !== 'ceiling';
+      const isTrailingPlant = this.currentItem.placement === 'tabletop' && box3.min.y < -0.05;
+      if (isTrailingPlant) {
+        group.position.y = -center.y + size.y * 0.5;
+      }
+      this.baseDisc.visible = this.currentItem.placement !== 'wall' && this.currentItem.placement !== 'ceiling' && !isTrailingPlant;
       this.baseDisc.scale.setScalar(Math.max(0.45, Math.max(size.x, size.z) * 0.85));
       this.baseDist = maxDim * 1.95;
       this.targetY = size.y * 0.48;

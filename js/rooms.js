@@ -1521,9 +1521,9 @@ export function createBanheiro(THREE, options = {}) {
   const pvcWhiteMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xe6e7e4, roughness: 0.42, metalness: 0.02 }));
   const chromeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xd4dade, roughness: 0.15, metalness: 0.92 }));
   const aluminumMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xaab0b6, roughness: 0.35, metalness: 0.78 }));
-  const glassLouverMat = trackMat(new THREE.MeshPhysicalMaterial({
-    color: 0xdbe7ec, roughness: 0.25, metalness: 0.05, transmission: 0.65,
-    transparent: true, opacity: 0.72, bumpMap: createRibbedGlassBump(), bumpScale: 0.006, side: THREE.DoubleSide
+  const glassLouverMat = trackMat(new THREE.MeshStandardMaterial({
+    color: 0xdbe7ec, roughness: 0.28, metalness: 0.12,
+    transparent: true, opacity: 0.48, bumpMap: createRibbedGlassBump(), bumpScale: 0.006, side: THREE.DoubleSide
   }));
 
   function setShadowFlags(obj, cast = castShadows, receive = receiveShadows) {
@@ -1556,10 +1556,10 @@ export function createBanheiro(THREE, options = {}) {
   shellGroup.add(floor);
 
   const bnSlab = new THREE.Mesh(
-    trackGeo(new THREE.BoxGeometry(WIDTH + WALL_T_BN * 2, 0.20, DEPTH + WALL_T_BN * 2)),
+    trackGeo(new THREE.BoxGeometry(WIDTH + WALL_T_BN * 2, 0.16, DEPTH + WALL_T_BN * 2 - 0.03)),
     trackMat(new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.9 }))
   );
-  bnSlab.position.set((MIN_X + MAX_X) * 0.5, -0.14, -DEPTH * 0.5);
+  bnSlab.position.set((MIN_X + MAX_X) * 0.5, -0.16, -DEPTH * 0.5 - 0.015);
   shellGroup.add(bnSlab);
 
   const ceilingGroup = new THREE.Group();
@@ -1658,10 +1658,12 @@ export function createBanheiro(THREE, options = {}) {
   root.add(fixedGroup);
 
   const thresholdGroup = new THREE.Group();
-  const sillTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(PASSAGE_W, 0.025, WALL_T_BN)), thresholdMat);
-  sillTop.position.set(0, -0.0125, WALL_T_BN * 0.5);
-  const stepRiser = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(PASSAGE_W, STEP_H, 0.02)), jambMat);
-  stepRiser.position.set(0, -STEP_H * 0.5, WALL_T_BN - 0.01);
+  const sillH = 0.025;
+  const riserH = STEP_H - sillH;
+  const sillTop = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(PASSAGE_W, sillH, WALL_T_BN + 0.004)), thresholdMat);
+  sillTop.position.set(0, -sillH * 0.5, WALL_T_BN * 0.5 + 0.002);
+  const stepRiser = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(PASSAGE_W, riserH, 0.02)), jambMat);
+  stepRiser.position.set(0, -sillH - riserH * 0.5, WALL_T_BN - 0.01);
   thresholdGroup.add(sillTop, stepRiser);
   setShadowFlags(thresholdGroup, false, receiveShadows);
   fixedGroup.add(thresholdGroup);
@@ -1786,7 +1788,8 @@ export function createBanheiro(THREE, options = {}) {
 
   function makePiaParede(T3) {
     const g = new T3.Group();
-    const cerMat = new T3.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 0.16, metalness: 0.05 });
+    const cerMat = new T3.MeshStandardMaterial({ color: 0xf0f0ee, roughness: 0.16, metalness: 0.05, side: T3.DoubleSide });
+    const innerCerMat = new T3.MeshStandardMaterial({ color: 0xe6e7e5, roughness: 0.14, metalness: 0.04, side: T3.DoubleSide });
     const metalMat = new T3.MeshStandardMaterial({ color: 0xd4dade, roughness: 0.15, metalness: 0.92 });
     const blueSiphonMat = new T3.MeshStandardMaterial({ color: 0x26598f, roughness: 0.48, metalness: 0.05 });
     const soapPinkMat = new T3.MeshStandardMaterial({ color: 0xe57a8a, roughness: 0.55 });
@@ -1795,8 +1798,10 @@ export function createBanheiro(THREE, options = {}) {
 
     const backDeck = markTintable(new T3.Mesh(new T3.BoxGeometry(0.46, 0.045, 0.11), cerMat)); backDeck.position.set(0, 0.008, 0.055);
     const outerBowl = markTintable(new T3.Mesh(new T3.SphereGeometry(0.22, 24, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), cerMat)); outerBowl.scale.set(1.04, 0.72, 0.74); outerBowl.position.set(0, 0.03, 0.195);
+    const innerBowl = markTintable(new T3.Mesh(new T3.SphereGeometry(0.205, 24, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), innerCerMat)); innerBowl.scale.set(1.01, 0.68, 0.70); innerBowl.position.set(0, 0.032, 0.195);
+    const innerBottom = markTintable(new T3.Mesh(new T3.CylinderGeometry(0.095, 0.085, 0.014, 20), innerCerMat)); innerBottom.position.set(0, -0.098, 0.195);
     const rim = markTintable(new T3.Mesh(new T3.TorusGeometry(0.195, 0.022, 12, 28), cerMat)); rim.rotation.x = Math.PI * 0.5; rim.scale.set(1.12, 0.80, 1); rim.position.set(0, 0.028, 0.19);
-    const drain = new T3.Mesh(new T3.CylinderGeometry(0.022, 0.022, 0.005, 16), metalMat); drain.position.set(0, -0.095, 0.195);
+    const drain = new T3.Mesh(new T3.CylinderGeometry(0.022, 0.022, 0.006, 16), metalMat); drain.position.set(0, -0.090, 0.195);
     const fBase = new T3.Mesh(new T3.CylinderGeometry(0.018, 0.022, 0.035, 16), metalMat); fBase.position.set(-0.08, 0.048, 0.055);
     const spoutCurve = new T3.CatmullRomCurve3([new T3.Vector3(-0.08, 0.06, 0.055), new T3.Vector3(-0.08, 0.18, 0.06), new T3.Vector3(-0.05, 0.215, 0.12), new T3.Vector3(-0.03, 0.175, 0.17)]);
     const spout = new T3.Mesh(new T3.TubeGeometry(spoutCurve, 18, 0.009, 10, false), metalMat);
@@ -1804,10 +1809,10 @@ export function createBanheiro(THREE, options = {}) {
     const siphonCurve = new T3.CatmullRomCurve3([new T3.Vector3(0, -0.115, 0.19), new T3.Vector3(0, -0.225, 0.18), new T3.Vector3(0, -0.23, 0.10), new T3.Vector3(0, -0.185, 0.015)]);
     const siphon = new T3.Mesh(new T3.TubeGeometry(siphonCurve, 20, 0.019, 12, false), blueSiphonMat);
     const wallCollar = new T3.Mesh(new T3.CylinderGeometry(0.025, 0.025, 0.028, 12), blueSiphonMat); wallCollar.rotation.x = Math.PI * 0.5; wallCollar.position.set(0, -0.185, 0.014);
-    const pot = new T3.Mesh(new T3.CylinderGeometry(0.024, 0.024, 0.018, 14), potBlueMat); pot.position.set(-0.155, 0.04, 0.085);
-    const soap1 = new T3.Mesh(new T3.BoxGeometry(0.065, 0.02, 0.042), soapPinkMat); soap1.position.set(0.09, 0.042, 0.075); soap1.rotation.y = 0.25;
-    const soap2 = new T3.Mesh(new T3.BoxGeometry(0.055, 0.018, 0.038), soapCreamMat); soap2.position.set(0.145, 0.041, 0.125); soap2.rotation.y = -0.22;
-    g.add(backDeck, outerBowl, rim, drain, fBase, spout, handle, siphon, wallCollar, pot, soap1, soap2);
+    const pot = new T3.Mesh(new T3.CylinderGeometry(0.024, 0.024, 0.018, 14), potBlueMat); pot.position.set(-0.155, 0.04, 0.062);
+    const soap1 = new T3.Mesh(new T3.BoxGeometry(0.065, 0.02, 0.042), soapPinkMat); soap1.position.set(0.085, 0.042, 0.064); soap1.rotation.y = 0.20;
+    const soap2 = new T3.Mesh(new T3.BoxGeometry(0.052, 0.018, 0.036), soapCreamMat); soap2.position.set(0.155, 0.041, 0.066); soap2.rotation.y = -0.18;
+    g.add(backDeck, outerBowl, innerBowl, innerBottom, rim, drain, fBase, spout, handle, siphon, wallCollar, pot, soap1, soap2);
     return g;
   }
 
