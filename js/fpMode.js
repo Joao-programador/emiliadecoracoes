@@ -208,7 +208,11 @@ export function createFpMode(deps) {
       this.syncHUDButtons();
 
       controls.enabled = false;
+      // Trocar a ordem de rotação recalcula a orientação e faz o quarto
+      // "tremer" no primeiro frame do voo: guarda e restaura o quaternion.
+      const quatAntes = camera.quaternion.clone();
       camera.rotation.order = 'YXZ';
+      camera.quaternion.copy(quatAntes);
 
       const eyePos = new THREE.Vector3(this.pos.x, this.currentFloorY + this.currentEyeOffset, this.pos.z);
       const eyeQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
@@ -247,7 +251,9 @@ export function createFpMode(deps) {
           setSidebarOpen(true);
           sidebar.classList.remove('-translate-x-[120%]');
         }
+        const quatFim = camera.quaternion.clone();
         camera.rotation.order = 'XYZ';
+        camera.quaternion.copy(quatFim);
         if (orbit) {
           camera.fov = orbit.fov;
           camera.position.copy(orbit.pos);
