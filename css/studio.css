@@ -783,3 +783,24 @@ input[type="range"] {
   #header-actions svg { display: none; }
   #hint-bar { display: block !important; left: 0.5rem !important; right: 0.5rem !important; bottom: calc(0.5rem + env(safe-area-inset-bottom)) !important; font-size: 0.8rem; }
 }
+
+#mobile-bottom-nav { display: none; }
+@media (max-width: 767px) {
+  #mobile-bottom-nav {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: var(--surface); border-top: 1px solid var(--border);
+    padding-bottom: env(safe-area-inset-bottom);
+    box-shadow: 0 -6px 24px rgba(58, 36, 38, 0.12);
+  }
+  #mobile-bottom-nav button {
+    min-height: 56px; font-size: 0.8rem; font-weight: 600; color: var(--text-muted);
+    background: none; border: none;
+  }
+  #mobile-bottom-nav button.active { color: var(--primary-deep); }
+  /* Folha sobe de baixo, acima do menu inferior */
+  #sidebar { bottom: calc(56px + env(safe-area-inset-bottom)) !important; height: 68dvh; }
+  #sidebar.-translate-x-\[120\%\] { transform: translateY(120%) !important; }
+  #hint-bar { bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
+  #inspector { bottom: calc(56px + env(safe-area-inset-bottom)) !important; }
+}

@@ -2075,6 +2075,23 @@ document.getElementById('btn-toggle-sidebar').onclick = () => {
   sidebar.classList.toggle('-translate-x-[120%]', !sidebarOpen);
 };
 
+// Menu inferior do celular: abre a folha na aba tocada; tocar de novo fecha.
+document.querySelectorAll('#mobile-bottom-nav button').forEach(btn => {
+  btn.onclick = () => {
+    const wasOpen = sidebarOpen && btn.classList.contains('active');
+    document.querySelectorAll('#mobile-bottom-nav button').forEach(b => b.classList.remove('active'));
+    if (wasOpen) {
+      sidebarOpen = false;
+      sidebar.classList.add('-translate-x-[120%]');
+      return;
+    }
+    btn.classList.add('active');
+    document.querySelector(`.tab-btn[data-tab="${btn.dataset.openTab}"]`)?.click();
+    sidebarOpen = true;
+    sidebar.classList.remove('-translate-x-[120%]');
+  };
+});
+
 let camAnim = null;
 document.querySelectorAll('.cam-btn').forEach(btn => {
   btn.onclick = () => {
