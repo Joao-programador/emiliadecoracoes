@@ -1176,6 +1176,19 @@ document.getElementById('insp-scale-num').addEventListener('change', (e) => {
   applyInspectorScale(parseFloat(e.target.value) || 100);
 });
 
+// Voltar à proporção ideal: escala geral e eixos em 100%
+document.getElementById('insp-reset-scale')?.addEventListener('click', () => {
+  if (!selectedItem) return;
+  pushUndo();
+  selectedItem.scale = 1;
+  selectedItem.scaleXYZ = { x: 1, y: 1, z: 1 };
+  applyItemScale(selectedItem);
+  syncInspector();
+  updateGizmo();
+  markShadowsDirty();
+  showToast('Proporção original restaurada');
+});
+
 // Proporção por eixo: largura (x), altura do objeto (y), profundidade (z)
 ['x', 'y', 'z'].forEach(axis => {
   const slider = document.getElementById('insp-s' + axis);
