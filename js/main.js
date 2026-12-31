@@ -2224,7 +2224,7 @@ const _centerB = new THREE.Vector3((BN_WORLD.minX + BN_WORLD.maxX) * 0.5, BN_WOR
 const _centerQt = new THREE.Vector3((QT_WORLD.minX + QT_WORLD.maxX) * 0.5, QT_WORLD.floorY + 1.0, (QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5);
 
 function updateCutaway() {
-  if (!cutawayEnabled || fpMode.active) {
+  if (!cutawayEnabled || (fpMode.active && !fpMode.transition)) {
     Object.values(wallGroups).forEach(w => (w.visible = true));
     ceilingGroup.visible = true;
     Object.values(cozinhaApi.shell.walls).forEach(w => (w.visible = true));
