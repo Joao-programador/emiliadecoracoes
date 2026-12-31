@@ -150,7 +150,7 @@ export function createFpMode(deps) {
     // Voo suave de câmera entre a vista orbital e o FPS (sem teleporte).
     startTransition(mode, toPos, toQuat, toFov, onDone) {
       this.transition = {
-        mode, t: 0, dur: 1.25,
+        mode, t: 0, dur: 1.5, startAt: performance.now(),
         fromPos: camera.position.clone(),
         fromQuat: camera.quaternion.clone(),
         fromFov: camera.fov,
@@ -161,8 +161,10 @@ export function createFpMode(deps) {
 
     stepTransition(dt) {
       const tr = this.transition;
-      tr.t = Math.min(1, tr.t + dt / tr.dur);
-      const e = tr.t < 0.5 ? 4 * tr.t ** 3 : 1 - Math.pow(-2 * tr.t + 2, 3) / 2;
+      // relógio real (não acumula dt): um frame pesado no clique não vira salto
+      tr.t = Math.min(1, (performance.now() - tr.startAt) / (tr.dur * 1000));
+      // smootherstep: acelera e desacelera sem tranco nas pontas
+      const e = tr.t * tr.t * tr.t * (tr.t * (tr.t * 6 - 15) + 10);
       // arco leve: sobe um pouco no meio do caminho, como um drone pousando
       camera.position.lerpVectors(tr.fromPos, tr.toPos, e);
       camera.position.y += Math.sin(e * Math.PI) * 0.35;
