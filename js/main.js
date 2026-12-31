@@ -1043,8 +1043,9 @@ function syncInspector() {
   document.getElementById('insp-y-val').textContent = it.group.position.y.toFixed(2) + 'm';
 
   const sc = Math.round(it.scale * 100);
-  document.getElementById('insp-scale').value = sc;
-  document.getElementById('insp-scale-val').textContent = sc + '%';
+  document.getElementById('insp-scale').value = Math.min(300, Math.max(25, sc));
+  document.getElementById('insp-scale-num').value = sc;
+  updateInspectorDims();
 
   const pal = it.meta.isLight ? LIGHT_PALETTE : COLOR_PALETTE;
   const colBox = document.getElementById('insp-colors');
@@ -1125,15 +1126,33 @@ document.getElementById('insp-y').oninput = (e) => {
   updateGizmo();
   markShadowsDirty();
 };
-document.getElementById('insp-scale').oninput = (e) => {
+function updateInspectorDims() {
   if (!selectedItem) return;
-  const sc = parseFloat(e.target.value) / 100;
+  const it = selectedItem;
+  const cm = (v) => Math.round(v * it.scale * 100);
+  document.getElementById('insp-dims').textContent =
+    `Medidas: ${cm(it.meta.w)} × ${cm(it.meta.d)} × ${cm(it.meta.h)} cm (largura × profundidade × altura)`;
+}
+
+function applyInspectorScale(pct) {
+  if (!selectedItem) return;
+  const clamped = Math.min(500, Math.max(10, pct));
+  const sc = clamped / 100;
   selectedItem.scale = sc;
   selectedItem.group.scale.setScalar(sc);
-  document.getElementById('insp-scale-val').textContent = e.target.value + '%';
+  document.getElementById('insp-scale').value = Math.min(300, Math.max(25, clamped));
+  document.getElementById('insp-scale-num').value = Math.round(clamped);
+  updateInspectorDims();
   updateGizmo();
   markShadowsDirty();
-};
+}
+
+document.getElementById('insp-scale').oninput = (e) => applyInspectorScale(parseFloat(e.target.value));
+document.getElementById('insp-scale-num').addEventListener('change', (e) => {
+  if (!selectedItem) return;
+  pushUndo();
+  applyInspectorScale(parseFloat(e.target.value) || 100);
+});
 document.getElementById('insp-dup').onclick = () => duplicateSelected();
 document.getElementById('insp-del').onclick = () => {
   if (!selectedItem) return;

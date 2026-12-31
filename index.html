@@ -382,10 +382,14 @@
       </label>
       <label class="flex items-center gap-2">
         <span class="text-muted font-medium w-11">Escala</span>
-        <input id="insp-scale" type="range" min="75" max="135" step="1" class="flex-1" />
-        <span id="insp-scale-val" class="w-10 text-right font-semibold text-ink tabular-nums">100%</span>
+        <input id="insp-scale" type="range" min="25" max="300" step="1" class="flex-1" />
+        <span class="flex items-center gap-0.5 font-semibold text-ink">
+          <input id="insp-scale-num" type="number" min="10" max="500" step="1" value="100" aria-label="Escala em porcentagem" class="ui-input !w-14 px-1.5 py-0.5 text-right text-[11px] tabular-nums" />%
+        </span>
       </label>
     </div>
+
+    <div id="insp-dims" class="text-[11px] text-muted tabular-nums"></div>
 
     <div class="flex items-center gap-2 flex-wrap pt-0.5">
       <span class="text-[11px] font-medium text-muted">Cor:</span>
