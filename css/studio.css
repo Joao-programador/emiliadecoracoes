@@ -258,16 +258,19 @@ input[type="range"] {
   #btn-toggle-sidebar,
   #btn-toggle-ai,
   #btn-fp-mode,
+  #btn-github-sync,
   .ui-btn,
   .tab-btn,
   #pm-close,
   #ai-settings-close,
+  #gh-sync-close,
   #btn-ai-close {
     min-height: 44px;
   }
   #btn-toggle-sidebar,
   #pm-close,
   #ai-settings-close,
+  #gh-sync-close,
   #btn-ai-close {
     min-width: 44px;
   }

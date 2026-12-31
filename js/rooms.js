@@ -135,22 +135,6 @@ export function buildBedroomArchitecture(THREE, scene, sharedTex) {
   doorLeaf.add(dHandle);
   doorPivot.add(doorLeaf);
 
-  // Quintal externo atrás da porta de alumínio
-  const yardFloor = new THREE.Mesh(
-    new THREE.PlaneGeometry(1.72, 2.55),
-    new THREE.MeshStandardMaterial({ color: '#d4cfc4', roughness: 0.85 })
-  );
-  yardFloor.rotation.x = -Math.PI / 2;
-  yardFloor.position.set(-0.69, -0.02, -HALF_D - 1.38);
-  yardFloor.receiveShadow = true;
-  wallGroups.north.add(yardFloor);
-  const yardWall = new THREE.Mesh(
-    new THREE.BoxGeometry(1.78, 2.55, 0.10),
-    new THREE.MeshStandardMaterial({ color: '#c5c7ca', roughness: 0.88 })
-  );
-  yardWall.position.set(-0.69, 1.25, -HALF_D - 2.66);
-  wallGroups.north.add(yardWall);
-
   // --- PAREDE SUL (z = +HALF_D) ---
   const zs = HALF_D + WALL_T / 2;
   addWallBox(wallGroups.south, wallMats.south, 0.10, ROOM_H, WALL_T, -1.50, ROOM_H / 2, zs);

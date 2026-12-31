@@ -46,7 +46,7 @@ export function applySelectiveTint(group, colorHex, meta, forceCollect = false) 
   return tintMats;
 }
 
-export function createModelBuilder({ THREE, cozinhaApi, banheiroApi, sharedTex }) {
+export function createModelBuilder({ THREE, cozinhaApi, banheiroApi, quintalApi, sharedTex }) {
   const { texToucan, texBotanical, texBathmatPlaid, createPbrMaterial } = sharedTex;
 
   return function buildModel(catalogId, colorHex, opts = {}) {
@@ -66,6 +66,22 @@ export function createModelBuilder({ THREE, cozinhaApi, banheiroApi, sharedTex }
     // Itens do banheiro usam as fábricas oficiais de createBanheiro
     if (catalogId.startsWith('bn_') && banheiroApi.catalogFactories[catalogId]) {
       const g = banheiroApi.catalogFactories[catalogId](THREE);
+      g.traverse((obj) => {
+        if (obj.isMesh) {
+          obj.castShadow = true;
+          obj.receiveShadow = true;
+        }
+      });
+      const tintMats = applySelectiveTint(g, colorHex, meta, false);
+      if (!forPreview && meta?.placement === 'floor') {
+        addContactShadow(g, meta.w, meta.d);
+      }
+      return { group: g, tintMats, lights: [] };
+    }
+
+    // Itens do quintal usam as fábricas oficiais de createQuintal
+    if (catalogId.startsWith('qt_') && quintalApi?.catalogFactories[catalogId]) {
+      const g = quintalApi.catalogFactories[catalogId](THREE);
       g.traverse((obj) => {
         if (obj.isMesh) {
           obj.castShadow = true;

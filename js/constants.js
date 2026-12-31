@@ -27,6 +27,14 @@ export const BATH_ANCHOR = {
   rotY: 0
 };
 
+// Ancoragem do Quintal no vão norte-esquerdo da porta de alumínio (centro x=-0.935, desnível -0.025m)
+export const QUINTAL_ANCHOR = {
+  x: -0.935,
+  y: -0.025,
+  z: -HALF_D - WALL_T,
+  rotY: 0
+};
+
 export const WALL_COLORS = [
   { name: 'Branco Original', hex: '#eceae4' },
   { name: 'Areia Quente',    hex: '#e5d9c5' },
@@ -62,6 +70,7 @@ export const CAM_PRESETS = {
   overview: { pos: [-2.95, 2.55,  2.85], tgt: [ 0.05, 0.85,  0.05] },
   kitchen:  { pos: [-2.85, 2.40,  6.20], tgt: [-0.05, 0.65,  3.70] },
   bathroom: { pos: [-1.10, 2.30, -3.65], tgt: [ 0.85, 0.92, -3.05] },
+  quintal:  { pos: [-2.45, 2.25, -4.55], tgt: [-0.75, 0.85, -2.85] },
   entrance: { pos: [-0.95, 1.52, -1.45], tgt: [ 0.20, 0.85,  0.90] },
   bed:      { pos: [-1.10, 1.50, -0.35], tgt: [ 0.65, 0.65,  1.25] },
   top:      { pos: [ 0.00, 12.20, 0.65], tgt: [ 0.00, 0.00,  0.64] }
@@ -85,20 +94,35 @@ export function bathLocalToWorld(lx, ly, lz, lRotY = 0) {
   };
 }
 
+export function quintalLocalToWorld(lx, ly, lz, lRotY = 0) {
+  return {
+    x: QUINTAL_ANCHOR.x + lx,
+    y: QUINTAL_ANCHOR.y + ly,
+    z: QUINTAL_ANCHOR.z + lz,
+    rotY: lRotY + QUINTAL_ANCHOR.rotY
+  };
+}
+
 export function getRoomAt(x, z) {
-  if (z < -HALF_D - 0.05) return 'banheiro';
+  if (z < -HALF_D - 0.05) return x < 0.25 ? 'quintal' : 'banheiro';
   if (z > HALF_D + 0.05) return 'cozinha';
   return 'quarto';
 }
 
-export function getFloorYAt(x, z, czWorld, bnWorld) {
-  if (z < -HALF_D - 0.05) return bnWorld.floorY;
+export function getFloorYAt(x, z, czWorld, bnWorld, qtWorld) {
+  if (z < -HALF_D - 0.05) {
+    return x < 0.25 ? (qtWorld ? qtWorld.floorY : QUINTAL_ANCHOR.y) : bnWorld.floorY;
+  }
   if (z > HALF_D + 0.05) return czWorld.floorY;
   return 0;
 }
 
-export function getCeilingYAt(x, z, czWorld, bnWorld) {
-  if (z < -HALF_D - 0.05) return bnWorld.floorY + bnWorld.height;
+export function getCeilingYAt(x, z, czWorld, bnWorld, qtWorld) {
+  if (z < -HALF_D - 0.05) {
+    return x < 0.25
+      ? ((qtWorld ? qtWorld.floorY : QUINTAL_ANCHOR.y) + (qtWorld ? qtWorld.height : 2.45))
+      : (bnWorld.floorY + bnWorld.height);
+  }
   if (z > HALF_D + 0.05) return czWorld.floorY + (czWorld.height || 2.65);
   return ROOM_H;
 }

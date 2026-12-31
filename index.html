@@ -44,8 +44,9 @@
       <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="overview">Quarto</button>
       <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="kitchen">Cozinha</button>
       <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="bathroom">Banheiro</button>
-      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="entrance">Entrada</button>
-      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="bed">Cama</button>
+      <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="quintal">Quintal</button>
+      <button type="button" class="cam-btn ui-btn hidden 2xl:inline-flex !px-2 !py-1.5 !text-[11px]" data-cam="entrance">Entrada</button>
+      <button type="button" class="cam-btn ui-btn hidden 2xl:inline-flex !px-2 !py-1.5 !text-[11px]" data-cam="bed">Cama</button>
       <button type="button" class="cam-btn ui-btn !px-2 !py-1.5 !text-[11px]" data-cam="top">Planta</button>
     </nav>
 
@@ -63,12 +64,13 @@
         </svg>
         <span>Arquiteta IA</span>
       </button>
-      <button id="btn-snap" type="button" class="ui-btn active hidden sm:inline-flex !px-2 !py-1.5" title="Alinhar na grade de 10 cm">Grade 10 cm</button>
-      <button id="btn-cutaway" type="button" class="ui-btn active hidden sm:inline-flex !px-2 !py-1.5" title="Esconder paredes na frente da câmera">Paredes auto</button>
+      <button id="btn-snap" type="button" class="ui-btn active hidden sm:inline-flex !px-2 !py-1.5" title="Alinhar na grade de 10 cm">Grade</button>
+      <button id="btn-cutaway" type="button" class="ui-btn active hidden sm:inline-flex !px-2 !py-1.5" title="Esconder paredes na frente da câmera">Paredes</button>
       <button id="btn-door" type="button" class="ui-btn active hidden md:inline-flex !px-2 !py-1.5" title="Abrir ou fechar porta de alumínio">Porta</button>
       <button id="btn-clean" type="button" class="ui-btn hidden md:inline-flex !px-2 !py-1.5" title="Remover mochilas e caixa organizadora">Limpar</button>
       <button id="btn-undo" type="button" class="ui-btn !px-2 !py-1.5" title="Desfazer (Ctrl+Z)">Desfazer</button>
       <button id="btn-save" type="button" class="ui-btn !px-2 !py-1.5" title="Salvar no navegador">Salvar</button>
+      <button id="btn-github-sync" type="button" class="ui-btn !px-2 !py-1.5" title="Sincronizar estado com GitHub">Nuvem</button>
       <button id="btn-reset" type="button" class="ui-btn ui-btn-danger hidden sm:inline-flex !px-2 !py-1.5" title="Restaurar ambiente original das fotos">Restaurar</button>
     </div>
   </header>
@@ -142,10 +144,11 @@
           <button type="button" class="cam-btn ui-btn" data-cam="overview">Quarto</button>
           <button type="button" class="cam-btn ui-btn" data-cam="kitchen">Cozinha</button>
           <button type="button" class="cam-btn ui-btn" data-cam="bathroom">Banheiro</button>
+          <button type="button" class="cam-btn ui-btn" data-cam="quintal">Quintal</button>
           <button type="button" class="cam-btn ui-btn" data-cam="entrance">Entrada</button>
           <button type="button" class="cam-btn ui-btn" data-cam="bed">Cama</button>
           <button type="button" class="cam-btn ui-btn" data-cam="top">Planta</button>
-          <button id="btn-fp-mode-mobile" type="button" class="ui-btn ui-btn-primary col-span-2">Andar (1,60 m)</button>
+          <button id="btn-fp-mode-mobile" type="button" class="ui-btn ui-btn-primary">Andar (1,60 m)</button>
         </div>
       </div>
 
@@ -214,6 +217,7 @@
         <div><strong>Quarto:</strong> 3,10 m × 3,50 m (altura 2,60 m)</div>
         <div><strong>Cozinha:</strong> 2,85 m × 3,60 m (altura 2,65 m, piso -30 cm)</div>
         <div><strong>Banheiro:</strong> 1,08 m × 2,38 m (altura 2,35 m, piso +12 cm)</div>
+        <div><strong>Quintal:</strong> 1,95 m × 2,15 m (altura 2,45 m, piso -2,5 cm)</div>
       </div>
     </section>
 
@@ -470,6 +474,50 @@
           <button id="ai-settings-cancel" type="button" class="ui-btn !py-2">Cancelar</button>
           <button id="ai-settings-save" type="button" class="ui-btn ui-btn-primary !py-2 !px-4">Salvar</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Sincronizacao GitHub API -->
+  <div id="gh-sync-modal" role="dialog" aria-modal="true" aria-labelledby="gh-sync-title" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-[#1C1917]/50">
+    <div class="paper-panel w-full max-w-md overflow-hidden flex flex-col">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-[#DDD6CA] bg-[#F1EDE5]">
+        <h3 id="gh-sync-title" class="font-editorial text-lg font-semibold text-[#1C1917]">Nuvem / GitHub</h3>
+        <button id="gh-sync-close" type="button" class="ui-btn !bg-white !p-2" aria-label="Fechar sincronização">✕</button>
+      </div>
+      <div class="p-4 space-y-3.5 text-xs">
+        <div id="gh-sync-status" class="p-2.5 rounded-[8px] bg-[#F1EDE5] border border-[#DDD6CA] text-[#57534E]">
+          Verificando sincronização.
+        </div>
+
+        <div class="p-2.5 rounded-[8px] bg-white border border-[#DDD6CA] space-y-1">
+          <div class="font-semibold text-[#1C1917]">Link online (GitHub Pages)</div>
+          <a href="https://joao-programador.github.io/emiliadecoracoes/" target="_blank" rel="noopener noreferrer" class="text-[#9A4221] underline break-all">https://joao-programador.github.io/emiliadecoracoes/</a>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="gh-pull-now" type="button" class="ui-btn !bg-white !py-2.5">Baixar do GitHub</button>
+          <button id="gh-push-now" type="button" class="ui-btn ui-btn-primary !py-2.5">Enviar para GitHub</button>
+        </div>
+
+        <label class="block space-y-1 pt-1 border-t border-[#DDD6CA]">
+          <span class="font-semibold text-[#1C1917]">Token GitHub (Fine-Grained)</span>
+          <input id="gh-token-input" type="password" placeholder="Cole seu token aqui (salvo só neste aparelho)" class="ui-input px-3 py-2" autocomplete="off" />
+          <span class="block text-[11px] text-[#57534E]">Usado apenas para gravar state/studio_state.json via API.</span>
+        </label>
+
+        <div class="flex items-center gap-2">
+          <button id="gh-save-token" type="button" class="ui-btn !bg-white !py-2">Salvar token</button>
+          <button id="gh-clear-token" type="button" class="ui-btn !py-2">Limpar token</button>
+          <div class="flex-1"></div>
+          <button id="gh-sync-close-footer" type="button" class="ui-btn !py-2">Fechar</button>
+        </div>
+
+        <ol class="list-decimal list-inside text-[11px] text-[#57534E] space-y-1 pt-2 border-t border-[#DDD6CA]">
+          <li>No GitHub, abra Settings, Developer settings, Fine-grained tokens.</li>
+          <li>Selecione apenas este repositório e marque Contents: Read and write.</li>
+          <li>Copie o token gerado, cole acima e clique em Salvar token.</li>
+        </ol>
       </div>
     </div>
   </div>

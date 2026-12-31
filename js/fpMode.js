@@ -6,7 +6,7 @@ import { ROOM_W, ROOM_D, HALF_W, HALF_D } from './constants.js';
 export function createFpMode(deps) {
   const {
     THREE, canvas, camera, controls, sidebar,
-    CZ_WORLD, BN_WORLD, roomState,
+    CZ_WORLD, BN_WORLD, QT_WORLD, roomState,
     getSceneItems, getDoorOpen, getSidebarOpen, setSidebarOpen,
     clearCamAnim, selectItem, showToast
   } = deps;
@@ -51,8 +51,8 @@ export function createFpMode(deps) {
         rects.push({ minX: 0.64 + r, maxX: 1.36 - r, minZ: BN_WORLD.maxZ - 0.30, maxZ: -HALF_D + 0.30 });
       }
       if (doorOpen) {
-        rects.push({ minX: -1.35 + r, maxX: -0.52 - r, minZ: -HALF_D - 0.35, maxZ: -HALF_D + 0.30 });
-        rects.push({ minX: -1.52 + r, maxX: 0.14 - r, minZ: -HALF_D - 2.58 + r, maxZ: -HALF_D - 0.12 });
+        rects.push({ minX: -1.35 + r, maxX: -0.52 - r, minZ: QT_WORLD.maxZ - 0.30, maxZ: -HALF_D + 0.30 });
+        rects.push({ minX: QT_WORLD.minX + r, maxX: QT_WORLD.maxX - r, minZ: QT_WORLD.minZ + r, maxZ: QT_WORLD.maxZ - r });
       }
       return rects;
     },
@@ -107,7 +107,7 @@ export function createFpMode(deps) {
         if (x >= BN_WORLD.minX - 0.05) {
           return { y: BN_WORLD.floorY, name: 'Banheiro', label: 'Piso +12 cm' };
         }
-        return { y: -0.02, name: 'Quintal', label: 'Piso -2 cm' };
+        return { y: QT_WORLD.floorY, name: 'Quintal', label: 'Piso -2,5 cm' };
       }
       if (z > HALF_D + 0.05) {
         if (z < CZ_WORLD.minZ + 0.36 && x <= -0.52) {
@@ -371,7 +371,7 @@ export function createFpMode(deps) {
       const H = cvs.height;
       const doorOpen = getDoorOpen();
 
-      const minWX = -1.85, maxWX = 1.75;
+      const minWX = -1.95, maxWX = 1.75;
       const minWZ = -4.55, maxWZ = 5.85;
       const toMX = (wx) => ((wx - minWX) / (maxWX - minWX)) * W;
       const toMY = (wz) => ((wz - minWZ) / (maxWZ - minWZ)) * H;
@@ -382,8 +382,11 @@ export function createFpMode(deps) {
       ctx.fillStyle = '#FAF8F4';
       ctx.fillRect(0, 0, W, H);
 
-      ctx.fillStyle = '#ECE7DF';
-      ctx.fillRect(toMX(-1.55), toMY(-HALF_D - 2.60), toMW(1.72), toMH(2.60));
+      ctx.fillStyle = '#EAE5DB';
+      ctx.fillRect(toMX(QT_WORLD.minX), toMY(QT_WORLD.minZ), toMW(QT_WORLD.maxX - QT_WORLD.minX), toMH(QT_WORLD.maxZ - QT_WORLD.minZ));
+      ctx.strokeStyle = '#1C1917';
+      ctx.lineWidth = 1.4;
+      ctx.strokeRect(toMX(QT_WORLD.minX), toMY(QT_WORLD.minZ), toMW(QT_WORLD.maxX - QT_WORLD.minX), toMH(QT_WORLD.maxZ - QT_WORLD.minZ));
 
       ctx.fillStyle = '#E7E1D6';
       ctx.fillRect(toMX(BN_WORLD.minX), toMY(BN_WORLD.minZ), toMW(BN_WORLD.maxX - BN_WORLD.minX), toMH(BN_WORLD.maxZ - BN_WORLD.minZ));
@@ -430,6 +433,7 @@ export function createFpMode(deps) {
       ctx.fillStyle = '#57534E';
       ctx.font = '600 8px sans-serif';
       ctx.textAlign = 'center';
+      ctx.fillText('QUINTAL', toMX((QT_WORLD.minX + QT_WORLD.maxX) * 0.5), toMY((QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5));
       ctx.fillText('BANH.', toMX(0.86), toMY(-3.15));
       ctx.fillText('QUARTO', toMX(0.05), toMY(-0.05));
       ctx.fillText('COZINHA', toMX(-0.05), toMY(3.75));
@@ -587,7 +591,7 @@ export function createFpMode(deps) {
         const rect = miniEl.getBoundingClientRect();
         const u = (e.clientX - rect.left) / rect.width;
         const v = (e.clientY - rect.top) / rect.height;
-        const wx = -1.85 + u * (1.75 - (-1.85));
+        const wx = -1.95 + u * (1.75 - (-1.95));
         const wz = -4.55 + v * (5.85 - (-4.55));
         if (this.isInsideWalkable(wx, wz)) {
           this.pos.x = wx;

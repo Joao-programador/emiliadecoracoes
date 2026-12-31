@@ -47,6 +47,7 @@ export const SYSTEM_INSTRUCTION = [
   '- quarto: X [-1.45, 1.45], Z [-1.65, 1.65], piso 0, teto 2.60',
   '- cozinha: X [-1.35, 1.21], Z [2.05, 5.37], piso -0.30, teto 2.35',
   '- banheiro: X [0.41, 1.31], Z [-4.19, -1.99], piso 0.12, teto 2.47',
+  '- quintal: X [-1.66, 0.05], Z [-3.92, -2.00], piso -0.025, teto 2.425',
   'Acoes permitidas em actions:',
   '1) create_catalog_item: {type,name,cat,placement,w,d,h,defaultColor,archetype,materialPreset,isSurface,surfaceHeight,isLight,spawnNow,room,x,z}',
   '   cat: ' + VALID_CATS.join('|'),
@@ -77,7 +78,13 @@ export function buildCompactState({ controls, roomState, sceneItems }) {
     items: sceneItems.slice(0, 45).map(it => ({
       uid: it.uid,
       catalogId: it.catalogId,
-      room: it.wall?.startsWith('bn_') ? 'banheiro' : it.wall?.startsWith('cz_') ? 'cozinha' : getRoomAt(it.group.position.x, it.group.position.z),
+      room: it.wall?.startsWith('bn_')
+        ? 'banheiro'
+        : it.wall?.startsWith('cz_')
+          ? 'cozinha'
+          : it.wall?.startsWith('qt_')
+            ? 'quintal'
+            : getRoomAt(it.group.position.x, it.group.position.z),
       x: +it.group.position.x.toFixed(2),
       y: +it.group.position.y.toFixed(2),
       z: +it.group.position.z.toFixed(2),
@@ -182,7 +189,13 @@ export async function callGeminiArchitect({ apiKey, model, userMessage, state })
   throw new Error(lastMsg ? `Erro da API (${lastStatus}): ${lastMsg}` : `Erro ao consultar Gemini (${lastStatus}).`);
 }
 
-function clampToRoom(room, x, z, pad = 0.14, CZ_WORLD, BN_WORLD) {
+function clampToRoom(room, x, z, pad = 0.14, CZ_WORLD, BN_WORLD, QT_WORLD) {
+  if (room === 'quintal' && QT_WORLD) {
+    return {
+      x: Math.max(QT_WORLD.minX + 0.12, Math.min(QT_WORLD.maxX - 0.12, Number(x) || (QT_WORLD.minX + QT_WORLD.maxX) * 0.5)),
+      z: Math.max(QT_WORLD.minZ + 0.12, Math.min(QT_WORLD.maxZ - 0.12, Number(z) || (QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5))
+    };
+  }
   if (room === 'banheiro') {
     return {
       x: Math.max(BN_WORLD.minX + 0.10, Math.min(BN_WORLD.maxX - 0.10, Number(x) || (BN_WORLD.minX + BN_WORLD.maxX) * 0.5)),
@@ -202,6 +215,7 @@ function clampToRoom(room, x, z, pad = 0.14, CZ_WORLD, BN_WORLD) {
 }
 
 function defaultWallForRoom(room) {
+  if (room === 'quintal') return 'qt_east';
   if (room === 'banheiro') return 'bn_west';
   if (room === 'cozinha') return 'cz_north';
   return 'west';
@@ -209,7 +223,7 @@ function defaultWallForRoom(room) {
 
 export function createAiArchitect(deps) {
   const {
-    THREE, CZ_WORLD, BN_WORLD, roomState, wallMats, controls,
+    THREE, CZ_WORLD, BN_WORLD, QT_WORLD, roomState, wallMats, controls,
     getSceneItems, pushUndo, createSceneItem, removeSceneItem,
     findSurfaceHeightAt, applyFloorStyle, applyLightPreset,
     selectItem, renderInventory, thumbGen, showToast
@@ -249,15 +263,17 @@ export function createAiArchitect(deps) {
   }
 
   function computeSpawnPose(meta, rawAction) {
-    const validRoom = ['quarto', 'cozinha', 'banheiro'].includes(rawAction.room)
+    const validRoom = ['quarto', 'cozinha', 'banheiro', 'quintal'].includes(rawAction.room)
       ? rawAction.room
-      : (meta.cat === 'bathroom' || meta.cat === 'bath_laundry')
-        ? 'banheiro'
-        : meta.cat === 'kitchen'
-          ? 'cozinha'
-          : 'quarto';
+      : meta.id?.startsWith('qt_')
+        ? 'quintal'
+        : (meta.cat === 'bathroom' || meta.cat === 'bath_laundry')
+          ? 'banheiro'
+          : meta.cat === 'kitchen'
+            ? 'cozinha'
+            : 'quarto';
 
-    const clamped = clampToRoom(validRoom, rawAction.x, rawAction.z, meta.placement === 'ceiling' ? 0.18 : 0.14, CZ_WORLD, BN_WORLD);
+    const clamped = clampToRoom(validRoom, rawAction.x, rawAction.z, meta.placement === 'ceiling' ? 0.18 : 0.14, CZ_WORLD, BN_WORLD, QT_WORLD);
     let x = clamped.x;
     let z = clamped.z;
     let y = 0;
@@ -265,15 +281,24 @@ export function createAiArchitect(deps) {
     let wall = null;
 
     if (meta.placement === 'ceiling') {
-      y = getCeilingYAt(x, z, CZ_WORLD, BN_WORLD) - meta.h;
+      y = getCeilingYAt(x, z, CZ_WORLD, BN_WORLD, QT_WORLD) - meta.h;
     } else if (meta.placement === 'wall') {
       wall = defaultWallForRoom(validRoom);
-      const baseFloor = validRoom === 'cozinha' ? CZ_WORLD.floorY : validRoom === 'banheiro' ? BN_WORLD.floorY : 0;
-      const maxCeil = getCeilingYAt(x, z, CZ_WORLD, BN_WORLD);
+      const baseFloor = validRoom === 'cozinha'
+        ? CZ_WORLD.floorY
+        : validRoom === 'banheiro'
+          ? BN_WORLD.floorY
+          : validRoom === 'quintal' && QT_WORLD
+            ? QT_WORLD.floorY
+            : 0;
+      const maxCeil = getCeilingYAt(x, z, CZ_WORLD, BN_WORLD, QT_WORLD);
       y = Math.max(baseFloor + 0.20, Math.min(maxCeil - 0.18, Number.isFinite(Number(rawAction.y)) ? Number(rawAction.y) : baseFloor + (meta.defaultY || 1.45)));
       if (wall === 'west' || wall === 'bn_west') {
         x = (wall === 'bn_west' ? BN_WORLD.minX : -HALF_W) + 0.015;
         rotY = Math.PI / 2;
+      } else if (wall === 'qt_east' && QT_WORLD) {
+        x = QT_WORLD.maxX - 0.015;
+        rotY = -Math.PI / 2;
       } else if (wall === 'cz_north') {
         z = CZ_WORLD.maxZ - 0.015;
         rotY = Math.PI;
@@ -281,7 +306,7 @@ export function createAiArchitect(deps) {
     } else if (meta.placement === 'tabletop') {
       y = findSurfaceHeightAt(x, z, -1);
     } else {
-      y = getFloorYAt(x, z, CZ_WORLD, BN_WORLD);
+      y = getFloorYAt(x, z, CZ_WORLD, BN_WORLD, QT_WORLD);
     }
 
     return { x, y, z, rotY, wall };
@@ -369,7 +394,7 @@ export function createAiArchitect(deps) {
           continue;
         }
         ensureSingleUndo();
-        const curRoom = ['quarto', 'cozinha', 'banheiro'].includes(act.room)
+        const curRoom = ['quarto', 'cozinha', 'banheiro', 'quintal'].includes(act.room)
           ? act.room
           : getRoomAt(target.group.position.x, target.group.position.z);
         const nextPos = clampToRoom(
@@ -378,7 +403,8 @@ export function createAiArchitect(deps) {
           act.z !== undefined ? act.z : target.group.position.z,
           0.12,
           CZ_WORLD,
-          BN_WORLD
+          BN_WORLD,
+          QT_WORLD
         );
         target.group.position.x = nextPos.x;
         target.group.position.z = nextPos.z;
@@ -387,7 +413,7 @@ export function createAiArchitect(deps) {
         } else if (target.placement === 'tabletop') {
           target.group.position.y = findSurfaceHeightAt(nextPos.x, nextPos.z, target.uid);
         } else if (target.placement === 'floor') {
-          target.group.position.y = getFloorYAt(nextPos.x, nextPos.z, CZ_WORLD, BN_WORLD);
+          target.group.position.y = getFloorYAt(nextPos.x, nextPos.z, CZ_WORLD, BN_WORLD, QT_WORLD);
         }
         if (Number.isFinite(Number(act.rotY))) target.group.rotation.y = Number(act.rotY);
         if (Number.isFinite(Number(act.scale))) {

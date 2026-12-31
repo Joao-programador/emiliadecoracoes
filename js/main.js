@@ -6,12 +6,13 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
 import {
   ROOM_W, ROOM_D, ROOM_H, HALF_W, HALF_D, STORAGE_KEY,
-  KITCHEN_ANCHOR, BATH_ANCHOR, WALL_COLORS, COLOR_PALETTE, LIGHT_PALETTE,
+  KITCHEN_ANCHOR, BATH_ANCHOR, QUINTAL_ANCHOR, WALL_COLORS, COLOR_PALETTE, LIGHT_PALETTE,
   MOUNT_LABELS, CAM_PRESETS,
-  kitchenLocalToWorld, bathLocalToWorld, getRoomAt, getFloorYAt, getCeilingYAt
+  kitchenLocalToWorld, bathLocalToWorld, quintalLocalToWorld, getRoomAt, getFloorYAt, getCeilingYAt
 } from './constants.js';
 import { createSharedRoomTextures, disposeObject3D, applyStudioEnvironment } from './materials.js';
 import { buildBedroomArchitecture, createCozinha, createBanheiro } from './rooms.js';
+import { createQuintal } from './quintal.js';
 import {
   CATALOG, getMeta, getAllCatalogIds, getCustomItems,
   registerCustomItem, removeCustomItemById, hydrateCustomCatalog
@@ -24,6 +25,7 @@ import { createModelBuilder, applySelectiveTint } from './builders.js';
 import { createFpMode } from './fpMode.js';
 import { ThumbnailGenerator, createPreviewModal, thumbCache } from './preview.js';
 import { createAiArchitect } from './ai_architect.js';
+import { createGithubSyncUi } from './github_sync.js';
 
 // =============================================================================
 // 1. RENDERER, CENA, CÂMERA E CONTROLES
@@ -118,7 +120,39 @@ const BN_WORLD = {
   height: banheiroApi.bounds.height
 };
 
-const buildModel = createModelBuilder({ THREE, cozinhaApi, banheiroApi, sharedTex });
+const quintalApi = createQuintal(THREE, {
+  includeLights: true,
+  castShadows: true,
+  receiveShadows: true,
+  showCeiling: true,
+  spawnFurnitureInRoot: false,
+  includeWindowBlades: false
+});
+quintalApi.root.position.set(QUINTAL_ANCHOR.x, QUINTAL_ANCHOR.y, QUINTAL_ANCHOR.z);
+quintalApi.root.rotation.y = QUINTAL_ANCHOR.rotY;
+scene.add(quintalApi.root);
+
+const QT_WORLD = {
+  minX: QUINTAL_ANCHOR.x + quintalApi.bounds.minX,
+  maxX: QUINTAL_ANCHOR.x + quintalApi.bounds.maxX,
+  minZ: QUINTAL_ANCHOR.z + quintalApi.bounds.minZ,
+  maxZ: QUINTAL_ANCHOR.z + quintalApi.bounds.maxZ,
+  floorY: QUINTAL_ANCHOR.y,
+  height: quintalApi.bounds.height
+};
+
+const QT_ORIGINALS = [
+  { catalogId: 'qt_tanque_01',          ...quintalLocalToWorld(1.1,  0.72, -0.29, -Math.PI / 2), wall: 'qt_east', color: '#eceef0' },
+  { catalogId: 'qt_vassoura_01',        ...quintalLocalToWorld(0.54, 0,    -0.1,   0.25),        color: '#525860' },
+  { catalogId: 'qt_rodo_01',            ...quintalLocalToWorld(0.64, 0,    -0.56,  0.55),        color: '#2c3035' },
+  { catalogId: 'qt_galao_agua_01',      ...quintalLocalToWorld(0.46, 0,    -0.68,  0.4),         color: '#3b7ab8' },
+  { catalogId: 'qt_frascos_limpeza_01', ...quintalLocalToWorld(0.68, 0,    -0.72, -0.3),         color: '#8f3f71' },
+  { catalogId: 'qt_saco_plastico_01',   ...quintalLocalToWorld(0.34, 0,    -0.44,  0.7),         color: '#d9d7dc' },
+  { catalogId: 'qt_balde_preto_01',     ...quintalLocalToWorld(0.18, 0,    -0.82,  0),           color: '#1d1f22' },
+  { catalogId: 'qt_pochete_01',         ...quintalLocalToWorld(0.76, 0.86, -0.53, -1.1),         color: '#1f2023' }
+];
+
+const buildModel = createModelBuilder({ THREE, cozinhaApi, banheiroApi, quintalApi, sharedTex });
 
 // =============================================================================
 // 4. ESTADO DA CENA, GIZMO E UNDO
@@ -253,6 +287,7 @@ function removeSceneItem(item, recordUndo = true) {
 
 function getSnapshot() {
   return {
+    hasQuintal: true,
     roomState: JSON.parse(JSON.stringify(roomState)),
     doorOpen,
     items: sceneItems.map(it => ({
@@ -298,6 +333,10 @@ function restoreFromSnapshot(snap) {
   }
 
   (snap.items || []).forEach(cfg => createSceneItem(cfg, false));
+  // Auto-popula itens do quintal em saves antigos anteriores a integracao
+  if (!snap.hasQuintal && !(snap.items || []).some(i => i.catalogId?.startsWith('qt_'))) {
+    QT_ORIGINALS.forEach(cfg => createSceneItem(cfg, false));
+  }
   refreshSceneList();
 }
 
@@ -349,7 +388,8 @@ function loadOriginalRoom(recordUndo = true) {
       { catalogId: 'orig_toucan',     x: -HALF_W + 0.01, y: 1.72, z: 0.35, rotY: Math.PI / 2, wall: 'west',  color: '#1e293b' },
       { catalogId: 'orig_headphones', x: -0.18,          y: 1.18, z: HALF_D - 0.01, rotY: Math.PI, wall: 'south', color: '#d4b2b5' },
       ...czOriginals,
-      ...bnOriginals
+      ...bnOriginals,
+      ...QT_ORIGINALS
     ]
   });
 }
@@ -377,7 +417,11 @@ const wallPlanes = [
   { name: 'bn_north', room: 'banheiro', plane: new THREE.Plane(new THREE.Vector3(0, 0,  1), -(BN_WORLD.minZ + 0.01)),  rotY: 0 },
   { name: 'bn_south', room: 'banheiro', plane: new THREE.Plane(new THREE.Vector3(0, 0, -1), BN_WORLD.maxZ - 0.01),     rotY: Math.PI },
   { name: 'bn_west',  room: 'banheiro', plane: new THREE.Plane(new THREE.Vector3(1, 0,  0), -(BN_WORLD.minX + 0.01)),  rotY: Math.PI / 2 },
-  { name: 'bn_east',  room: 'banheiro', plane: new THREE.Plane(new THREE.Vector3(-1, 0, 0), BN_WORLD.maxX - 0.01),     rotY: -Math.PI / 2 }
+  { name: 'bn_east',  room: 'banheiro', plane: new THREE.Plane(new THREE.Vector3(-1, 0, 0), BN_WORLD.maxX - 0.01),     rotY: -Math.PI / 2 },
+  { name: 'qt_north', room: 'quintal',  plane: new THREE.Plane(new THREE.Vector3(0, 0,  1), -(QT_WORLD.minZ + 0.01)),  rotY: 0 },
+  { name: 'qt_south', room: 'quintal',  plane: new THREE.Plane(new THREE.Vector3(0, 0, -1), QT_WORLD.maxZ - 0.012),    rotY: Math.PI },
+  { name: 'qt_west',  room: 'quintal',  plane: new THREE.Plane(new THREE.Vector3(1, 0,  0), -(QT_WORLD.minX + 0.01)),  rotY: Math.PI / 2 },
+  { name: 'qt_east',  room: 'quintal',  plane: new THREE.Plane(new THREE.Vector3(-1, 0, 0), QT_WORLD.maxX - 0.01),     rotY: -Math.PI / 2 }
 ];
 
 let dragMode = null;
@@ -397,7 +441,7 @@ function snapVal(v) {
 }
 
 function findSurfaceHeightAt(x, z, excludeUid) {
-  const baseFloorY = getFloorYAt(x, z, CZ_WORLD, BN_WORLD);
+  const baseFloorY = getFloorYAt(x, z, CZ_WORLD, BN_WORLD, QT_WORLD);
   let topY = baseFloorY;
   for (const other of sceneItems) {
     if (other.uid === excludeUid || !other.meta.isSurface) continue;
@@ -417,8 +461,8 @@ function findSurfaceHeightAt(x, z, excludeUid) {
 
 function getPlaneYForItem(item) {
   if (item.placement === 'tabletop') return item.group.position.y;
-  if (item.placement === 'ceiling') return getCeilingYAt(item.group.position.x, item.group.position.z, CZ_WORLD, BN_WORLD);
-  return getFloorYAt(item.group.position.x, item.group.position.z, CZ_WORLD, BN_WORLD);
+  if (item.placement === 'ceiling') return getCeilingYAt(item.group.position.x, item.group.position.z, CZ_WORLD, BN_WORLD, QT_WORLD);
+  return getFloorYAt(item.group.position.x, item.group.position.z, CZ_WORLD, BN_WORLD, QT_WORLD);
 }
 
 canvas.addEventListener('pointerdown', (ev) => {
@@ -459,7 +503,7 @@ canvas.addEventListener('pointerdown', (ev) => {
         dragMode = 'wall';
       } else if (found.placement === 'ceiling') {
         dragMode = 'ceiling';
-        setFloorPlaneY(getCeilingYAt(found.group.position.x, found.group.position.z, CZ_WORLD, BN_WORLD));
+        setFloorPlaneY(getCeilingYAt(found.group.position.x, found.group.position.z, CZ_WORLD, BN_WORLD, QT_WORLD));
         const pt = new THREE.Vector3();
         if (raycaster.ray.intersectPlane(floorPlane, pt)) {
           dragOffset.set(found.group.position.x - pt.x, 0, found.group.position.z - pt.z);
@@ -506,7 +550,7 @@ window.addEventListener('pointermove', (ev) => {
   } else if (dragMode === 'ceiling') {
     const pt = new THREE.Vector3();
     if (raycaster.ray.intersectPlane(floorPlane, pt)) {
-      const targetCeilY = getCeilingYAt(pt.x + dragOffset.x, pt.z + dragOffset.z, CZ_WORLD, BN_WORLD);
+      const targetCeilY = getCeilingYAt(pt.x + dragOffset.x, pt.z + dragOffset.z, CZ_WORLD, BN_WORLD, QT_WORLD);
       if (Math.abs(-floorPlane.constant - targetCeilY) > 0.01) {
         setFloorPlaneY(targetCeilY);
         raycaster.ray.intersectPlane(floorPlane, pt);
@@ -514,7 +558,10 @@ window.addEventListener('pointermove', (ev) => {
       let nx = snapVal(pt.x + dragOffset.x);
       let nz = snapVal(pt.z + dragOffset.z);
       const room = getRoomAt(nx, nz);
-      if (room === 'banheiro') {
+      if (room === 'quintal') {
+        nx = THREE.MathUtils.clamp(nx, QT_WORLD.minX + 0.14, QT_WORLD.maxX - 0.14);
+        nz = THREE.MathUtils.clamp(nz, QT_WORLD.minZ + 0.14, QT_WORLD.maxZ - 0.14);
+      } else if (room === 'banheiro') {
         nx = THREE.MathUtils.clamp(nx, BN_WORLD.minX + 0.14, BN_WORLD.maxX - 0.14);
         nz = THREE.MathUtils.clamp(nz, BN_WORLD.minZ + 0.14, -HALF_D - 0.10);
       } else if (room === 'cozinha') {
@@ -524,7 +571,7 @@ window.addEventListener('pointermove', (ev) => {
         nx = THREE.MathUtils.clamp(nx, -HALF_W + 0.18, HALF_W - 0.18);
         nz = THREE.MathUtils.clamp(nz, -HALF_D + 0.18, HALF_D - 0.18);
       }
-      const ceilY = getCeilingYAt(nx, nz, CZ_WORLD, BN_WORLD);
+      const ceilY = getCeilingYAt(nx, nz, CZ_WORLD, BN_WORLD, QT_WORLD);
       selectedItem.group.position.set(nx, ceilY - selectedItem.meta.h * selectedItem.scale, nz);
       syncInspector();
       updateGizmo();
@@ -533,7 +580,7 @@ window.addEventListener('pointermove', (ev) => {
     const pt = new THREE.Vector3();
     if (raycaster.ray.intersectPlane(floorPlane, pt)) {
       // Detecta troca de cômodo e atualiza floorPlane para eliminar parallax
-      const targetFloorY = getFloorYAt(pt.x + dragOffset.x, pt.z + dragOffset.z, CZ_WORLD, BN_WORLD);
+      const targetFloorY = getFloorYAt(pt.x + dragOffset.x, pt.z + dragOffset.z, CZ_WORLD, BN_WORLD, QT_WORLD);
       if (selectedItem.placement !== 'tabletop' && Math.abs(-floorPlane.constant - targetFloorY) > 0.01) {
         setFloorPlaneY(targetFloorY);
         raycaster.ray.intersectPlane(floorPlane, pt);
@@ -543,7 +590,10 @@ window.addEventListener('pointermove', (ev) => {
       let nz = snapVal(pt.z + dragOffset.z);
       const room = getRoomAt(nx, nz);
 
-      if (room === 'banheiro') {
+      if (room === 'quintal') {
+        nx = THREE.MathUtils.clamp(nx, QT_WORLD.minX + 0.10, QT_WORLD.maxX - 0.10);
+        nz = THREE.MathUtils.clamp(nz, QT_WORLD.minZ + 0.10, QT_WORLD.maxZ - 0.10);
+      } else if (room === 'banheiro') {
         nx = THREE.MathUtils.clamp(nx, BN_WORLD.minX + 0.09, BN_WORLD.maxX - 0.09);
         nz = THREE.MathUtils.clamp(nz, BN_WORLD.minZ + 0.09, -HALF_D - 0.06);
       } else if (room === 'cozinha') {
@@ -559,7 +609,7 @@ window.addEventListener('pointermove', (ev) => {
       if (selectedItem.placement === 'tabletop') {
         selectedItem.group.position.y = findSurfaceHeightAt(nx, nz, selectedItem.uid);
       } else {
-        selectedItem.group.position.y = getFloorYAt(nx, nz, CZ_WORLD, BN_WORLD);
+        selectedItem.group.position.y = getFloorYAt(nx, nz, CZ_WORLD, BN_WORLD, QT_WORLD);
       }
       syncInspector();
       updateGizmo();
@@ -572,7 +622,9 @@ window.addEventListener('pointermove', (ev) => {
         ? wallGroups[wp.name]
         : wp.room === 'cozinha'
           ? cozinhaApi.shell.walls[wp.name.replace('cz_', '')]
-          : banheiroApi.shell.walls[wp.name.replace('bn_', '')];
+          : wp.room === 'quintal'
+            ? quintalApi.shell.walls[wp.name.replace('qt_', '')]
+            : banheiroApi.shell.walls[wp.name.replace('bn_', '')];
       if (cutawayEnabled && wallObj && !wallObj.visible) continue;
       const pt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(wp.plane, pt)) {
@@ -585,6 +637,10 @@ window.addEventListener('pointermove', (ev) => {
           inBounds = (wp.name === 'cz_north' || wp.name === 'cz_south')
             ? (pt.x >= CZ_WORLD.minX && pt.x <= CZ_WORLD.maxX && pt.y >= CZ_WORLD.floorY + 0.12 && pt.y <= CZ_WORLD.floorY + 2.50)
             : (pt.z >= CZ_WORLD.minZ && pt.z <= CZ_WORLD.maxZ && pt.y >= CZ_WORLD.floorY + 0.12 && pt.y <= CZ_WORLD.floorY + 2.50);
+        } else if (wp.room === 'quintal') {
+          inBounds = (wp.name === 'qt_north' || wp.name === 'qt_south')
+            ? (pt.x >= QT_WORLD.minX && pt.x <= QT_WORLD.maxX && pt.y >= QT_WORLD.floorY + 0.12 && pt.y <= QT_WORLD.floorY + QT_WORLD.height - 0.12)
+            : (pt.z >= QT_WORLD.minZ && pt.z <= QT_WORLD.maxZ && pt.y >= QT_WORLD.floorY + 0.12 && pt.y <= QT_WORLD.floorY + QT_WORLD.height - 0.12);
         } else {
           inBounds = (wp.name === 'bn_north' || wp.name === 'bn_south')
             ? (pt.x >= BN_WORLD.minX && pt.x <= BN_WORLD.maxX && pt.y >= BN_WORLD.floorY + 0.12 && pt.y <= BN_WORLD.floorY + BN_WORLD.height - 0.12)
@@ -601,8 +657,20 @@ window.addEventListener('pointermove', (ev) => {
     }
     if (best) {
       const { wp, pt } = best;
-      const minY = wp.room === 'cozinha' ? CZ_WORLD.floorY + 0.18 : wp.room === 'banheiro' ? BN_WORLD.floorY + 0.15 : 0.18;
-      const maxY = wp.room === 'cozinha' ? CZ_WORLD.floorY + 2.45 : wp.room === 'banheiro' ? BN_WORLD.floorY + BN_WORLD.height - 0.15 : ROOM_H - 0.18;
+      const minY = wp.room === 'cozinha'
+        ? CZ_WORLD.floorY + 0.18
+        : wp.room === 'banheiro'
+          ? BN_WORLD.floorY + 0.15
+          : wp.room === 'quintal'
+            ? QT_WORLD.floorY + 0.15
+            : 0.18;
+      const maxY = wp.room === 'cozinha'
+        ? CZ_WORLD.floorY + 2.45
+        : wp.room === 'banheiro'
+          ? BN_WORLD.floorY + BN_WORLD.height - 0.15
+          : wp.room === 'quintal'
+            ? QT_WORLD.floorY + QT_WORLD.height - 0.15
+            : ROOM_H - 0.18;
       const ny = THREE.MathUtils.clamp(snapVal(pt.y), minY, maxY);
       if (wp.name === 'north' || wp.name === 'south') {
         selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), -HALF_W + 0.12, HALF_W - 0.12), ny, pt.z);
@@ -612,6 +680,10 @@ window.addEventListener('pointermove', (ev) => {
         selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), CZ_WORLD.minX + 0.12, CZ_WORLD.maxX - 0.12), ny, pt.z);
       } else if (wp.name === 'cz_west' || wp.name === 'cz_east') {
         selectedItem.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), CZ_WORLD.minZ + 0.12, CZ_WORLD.maxZ - 0.12));
+      } else if (wp.name === 'qt_north' || wp.name === 'qt_south') {
+        selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), QT_WORLD.minX + 0.10, QT_WORLD.maxX - 0.10), ny, pt.z);
+      } else if (wp.name === 'qt_west' || wp.name === 'qt_east') {
+        selectedItem.group.position.set(pt.x, ny, THREE.MathUtils.clamp(snapVal(pt.z), QT_WORLD.minZ + 0.10, QT_WORLD.maxZ - 0.10));
       } else if (wp.name === 'bn_north' || wp.name === 'bn_south') {
         selectedItem.group.position.set(THREE.MathUtils.clamp(snapVal(pt.x), BN_WORLD.minX + 0.08, BN_WORLD.maxX - 0.08), ny, pt.z);
       } else {
@@ -695,7 +767,7 @@ function syncInspector() {
       pushUndo();
       it.color = hex;
       // Bug Fix #3: só clona e pinta materiais marcados explicitamente como tintable
-      if ((it.catalogId.startsWith('cz_') || it.catalogId.startsWith('bn_')) && it.tintMats.length === 0) {
+      if ((it.catalogId.startsWith('cz_') || it.catalogId.startsWith('bn_') || it.catalogId.startsWith('qt_')) && it.tintMats.length === 0) {
         it.tintMats = applySelectiveTint(it.group, hex, it.meta, true);
       } else {
         it.tintMats.forEach(m => {
@@ -779,19 +851,36 @@ function duplicateSelected() {
     ? 'banheiro'
     : it.wall?.startsWith('cz_')
       ? 'cozinha'
-      : getRoomAt(it.group.position.x, it.group.position.z);
+      : it.wall?.startsWith('qt_')
+        ? 'quintal'
+        : getRoomAt(it.group.position.x, it.group.position.z);
 
   let nx = it.group.position.x;
   let ny = it.group.position.y;
   let nz = it.group.position.z;
 
   if (it.placement === 'wall') {
-    const maxY = room === 'cozinha' ? CZ_WORLD.floorY + 2.45 : room === 'banheiro' ? BN_WORLD.floorY + BN_WORLD.height - 0.15 : ROOM_H - 0.18;
-    const minY = room === 'cozinha' ? CZ_WORLD.floorY + 0.18 : room === 'banheiro' ? BN_WORLD.floorY + 0.15 : 0.18;
+    const maxY = room === 'cozinha'
+      ? CZ_WORLD.floorY + 2.45
+      : room === 'banheiro'
+        ? BN_WORLD.floorY + BN_WORLD.height - 0.15
+        : room === 'quintal'
+          ? QT_WORLD.floorY + QT_WORLD.height - 0.15
+          : ROOM_H - 0.18;
+    const minY = room === 'cozinha'
+      ? CZ_WORLD.floorY + 0.18
+      : room === 'banheiro'
+        ? BN_WORLD.floorY + 0.15
+        : room === 'quintal'
+          ? QT_WORLD.floorY + 0.15
+          : 0.18;
     ny = THREE.MathUtils.clamp(ny + 0.12, minY, maxY);
   } else if (it.placement === 'ceiling') {
     const offset = 0.24;
-    if (room === 'banheiro') {
+    if (room === 'quintal') {
+      nx = THREE.MathUtils.clamp(nx + offset, QT_WORLD.minX + 0.14, QT_WORLD.maxX - 0.14);
+      nz = THREE.MathUtils.clamp(nz + offset, QT_WORLD.minZ + 0.14, QT_WORLD.maxZ - 0.14);
+    } else if (room === 'banheiro') {
       nx = THREE.MathUtils.clamp(nx + offset, BN_WORLD.minX + 0.14, BN_WORLD.maxX - 0.14);
       nz = THREE.MathUtils.clamp(nz + offset, BN_WORLD.minZ + 0.14, BN_WORLD.maxZ - 0.14);
     } else if (room === 'cozinha') {
@@ -801,10 +890,13 @@ function duplicateSelected() {
       nx = THREE.MathUtils.clamp(nx + offset, -HALF_W + 0.18, HALF_W - 0.18);
       nz = THREE.MathUtils.clamp(nz + offset, -HALF_D + 0.18, HALF_D - 0.18);
     }
-    ny = getCeilingYAt(nx, nz, CZ_WORLD, BN_WORLD) - it.meta.h * it.scale;
+    ny = getCeilingYAt(nx, nz, CZ_WORLD, BN_WORLD, QT_WORLD) - it.meta.h * it.scale;
   } else {
     const offset = 0.22;
-    if (room === 'banheiro') {
+    if (room === 'quintal') {
+      nx = THREE.MathUtils.clamp(nx + offset, QT_WORLD.minX + 0.10, QT_WORLD.maxX - 0.10);
+      nz = THREE.MathUtils.clamp(nz + offset, QT_WORLD.minZ + 0.10, QT_WORLD.maxZ - 0.10);
+    } else if (room === 'banheiro') {
       nx = THREE.MathUtils.clamp(nx + offset, BN_WORLD.minX + 0.09, BN_WORLD.maxX - 0.09);
       nz = THREE.MathUtils.clamp(nz + offset, BN_WORLD.minZ + 0.09, BN_WORLD.maxZ - 0.09);
     } else if (room === 'cozinha') {
@@ -936,7 +1028,10 @@ function spawnFromCatalog(c, customColor = null) {
   const cfg = { catalogId: c.id, color: customColor || c.defaultColor };
   if (c.placement === 'ceiling') {
     const tgtRoom = getRoomAt(controls.target.x, controls.target.z);
-    if (tgtRoom === 'banheiro' || c.cat === 'bathroom') {
+    if (tgtRoom === 'quintal') {
+      cfg.x = (QT_WORLD.minX + QT_WORLD.maxX) * 0.5;
+      cfg.z = (QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5;
+    } else if (tgtRoom === 'banheiro' || c.cat === 'bathroom') {
       cfg.x = (BN_WORLD.minX + BN_WORLD.maxX) * 0.5;
       cfg.z = (BN_WORLD.minZ + BN_WORLD.maxZ) * 0.5;
     } else if (tgtRoom === 'cozinha' || c.cat === 'kitchen') {
@@ -946,8 +1041,26 @@ function spawnFromCatalog(c, customColor = null) {
       cfg.x = 0;
       cfg.z = 0;
     }
-    cfg.y = getCeilingYAt(cfg.x, cfg.z, CZ_WORLD, BN_WORLD) - c.h;
+    cfg.y = getCeilingYAt(cfg.x, cfg.z, CZ_WORLD, BN_WORLD, QT_WORLD) - c.h;
     cfg.rotY = 0;
+  } else if (c.id.startsWith('qt_')) {
+    if (c.placement === 'wall') {
+      cfg.x = QT_WORLD.maxX - 0.012;
+      cfg.y = QT_WORLD.floorY + (c.defaultY || 0.72);
+      cfg.z = QT_WORLD.maxZ - 0.45;
+      cfg.rotY = -Math.PI / 2;
+      cfg.wall = 'qt_east';
+    } else if (c.placement === 'tabletop') {
+      cfg.x = QT_WORLD.maxX - 0.34;
+      cfg.z = QT_WORLD.maxZ - 0.45;
+      cfg.y = findSurfaceHeightAt(cfg.x, cfg.z, -1);
+      cfg.rotY = -Math.PI / 2;
+    } else {
+      cfg.x = (QT_WORLD.minX + QT_WORLD.maxX) * 0.5 + (Math.random() - 0.5) * 0.35;
+      cfg.y = QT_WORLD.floorY;
+      cfg.z = (QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5 + (Math.random() - 0.5) * 0.35;
+      cfg.rotY = 0;
+    }
   } else if (c.cat === 'bathroom' || c.cat === 'bath_laundry') {
     if (c.placement === 'wall') {
       cfg.x = BN_WORLD.minX + 0.012;
@@ -1070,6 +1183,8 @@ function applyLightPreset(preset, recordUndo = true) {
     banheiroApi.ceilingLight.intensity = 2.4; banheiroApi.ceilingLight.color.set('#fff8ee');
     banheiroApi.windowBounce.intensity = 0.65;
     banheiroApi.bulbMat.emissiveIntensity = 0.95;
+    quintalApi.ceilingLight.intensity = 1.4; quintalApi.ceilingLight.color.set('#f4f7fc');
+    quintalApi.hemiLight.intensity = 0.65;
   } else if (preset === 'warm') {
     scene.background.set('#E5DCCB');
     ambLight.intensity = 0.42; ambLight.color.set('#fde68a');
@@ -1083,6 +1198,8 @@ function applyLightPreset(preset, recordUndo = true) {
     banheiroApi.ceilingLight.intensity = 1.8; banheiroApi.ceilingLight.color.set('#ffdfb8');
     banheiroApi.windowBounce.intensity = 0.45;
     banheiroApi.bulbMat.emissiveIntensity = 0.75;
+    quintalApi.ceilingLight.intensity = 1.1; quintalApi.ceilingLight.color.set('#ffdfb8');
+    quintalApi.hemiLight.intensity = 0.45;
   } else {
     scene.background.set('#1B2230');
     ambLight.intensity = 0.16; ambLight.color.set('#64748b');
@@ -1096,6 +1213,8 @@ function applyLightPreset(preset, recordUndo = true) {
     banheiroApi.ceilingLight.intensity = 0.65; banheiroApi.ceilingLight.color.set('#ffd29d');
     banheiroApi.windowBounce.intensity = 0.15;
     banheiroApi.bulbMat.emissiveIntensity = 0.35;
+    quintalApi.ceilingLight.intensity = 0.45; quintalApi.ceilingLight.color.set('#ffd29d');
+    quintalApi.hemiLight.intensity = 0.18;
   }
   document.querySelectorAll('.light-btn').forEach(b => b.classList.toggle('active', b.dataset.light === preset));
 }
@@ -1207,6 +1326,9 @@ document.getElementById('btn-save').onclick = () => {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(getSnapshot()));
     showToast('Layout salvo no navegador');
+    if (githubSync && githubSync.hasToken()) {
+      githubSync.pushNow(true);
+    }
   } catch {
     showToast('Não foi possível salvar no navegador');
   }
@@ -1259,7 +1381,7 @@ document.getElementById('input-import-custom')?.addEventListener('change', async
 
 const fpMode = createFpMode({
   THREE, canvas, camera, controls, sidebar,
-  CZ_WORLD, BN_WORLD, roomState,
+  CZ_WORLD, BN_WORLD, QT_WORLD, roomState,
   getSceneItems: () => sceneItems,
   getDoorOpen: () => doorOpen,
   getSidebarOpen: () => sidebarOpen,
@@ -1270,7 +1392,7 @@ const fpMode = createFpMode({
 });
 
 const aiArchitect = createAiArchitect({
-  THREE, CZ_WORLD, BN_WORLD, roomState, wallMats, controls,
+  THREE, CZ_WORLD, BN_WORLD, QT_WORLD, roomState, wallMats, controls,
   getSceneItems: () => sceneItems,
   pushUndo,
   createSceneItem,
@@ -1284,8 +1406,22 @@ const aiArchitect = createAiArchitect({
   showToast
 });
 
+const githubSync = createGithubSyncUi({
+  getSnapshot,
+  getCustomItems,
+  hydrateCustomCatalog,
+  saveCustomCatalog,
+  restoreFromSnapshot,
+  renderInventory: () => renderInventory(activeCat, document.getElementById('inventory-search').value, activeMount),
+  showToast
+});
+
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') {
+    if (githubSync.isOpen()) {
+      githubSync.closeModal();
+      return;
+    }
     if (aiArchitect.isSettingsOpen()) {
       aiArchitect.closeSettings();
       return;
@@ -1339,6 +1475,13 @@ const bnWorldNormals = {
   west:  new THREE.Vector3(1, 0,  0)
 };
 
+const qtWorldNormals = {
+  north: new THREE.Vector3(0, 0,  1),
+  south: new THREE.Vector3(0, 0, -1),
+  east:  new THREE.Vector3(-1, 0, 0),
+  west:  new THREE.Vector3(1, 0,  0)
+};
+
 function updateCutaway() {
   if (!cutawayEnabled || fpMode.active) {
     Object.values(wallGroups).forEach(w => (w.visible = true));
@@ -1347,6 +1490,8 @@ function updateCutaway() {
     cozinhaApi.shell.ceiling.visible = true;
     Object.values(banheiroApi.shell.walls).forEach(w => (w.visible = true));
     banheiroApi.shell.ceiling.visible = true;
+    Object.values(quintalApi.shell.walls).forEach(w => (w.visible = true));
+    quintalApi.shell.ceiling.visible = true;
     sceneItems.forEach(it => (it.group.visible = true));
     return;
   }
@@ -1403,10 +1548,30 @@ function updateCutaway() {
   });
   banheiroApi.shell.ceiling.visible = camera.position.y < (BN_WORLD.floorY + BN_WORLD.height - 0.25) && camera.position.z < -HALF_D;
 
+  const qtCenter = new THREE.Vector3((QT_WORLD.minX + QT_WORLD.maxX) * 0.5, QT_WORLD.floorY + 1.0, (QT_WORLD.minZ + QT_WORLD.maxZ) * 0.5);
+  const camVecQt = camera.position.clone().sub(qtCenter).normalize();
+  Object.keys(quintalApi.shell.walls).forEach(name => {
+    const dot = qtWorldNormals[name].dot(camVecQt);
+    const outside =
+      (name === 'north' && camera.position.z < QT_WORLD.minZ + 0.05) ||
+      (name === 'south' && camera.position.z > QT_WORLD.maxZ - 0.05) ||
+      (name === 'west'  && camera.position.x < QT_WORLD.minX + 0.05) ||
+      (name === 'east'  && camera.position.x > QT_WORLD.maxX - 0.05);
+    if (name === 'south' && camera.position.z > -HALF_D && controls.target.z > -HALF_D) {
+      quintalApi.shell.walls.south.visible = true;
+    } else if (name === 'east' && camera.position.x > BN_WORLD.minX && controls.target.x > 0.25) {
+      quintalApi.shell.walls.east.visible = true;
+    } else {
+      quintalApi.shell.walls[name].visible = !(outside && dot < -0.12);
+    }
+  });
+  quintalApi.shell.ceiling.visible = camera.position.y < (QT_WORLD.floorY + QT_WORLD.height - 0.25) && camera.position.z < -HALF_D;
+
   sceneItems.forEach(it => {
     if (it.placement === 'ceiling') {
       const room = getRoomAt(it.group.position.x, it.group.position.z);
-      if (room === 'banheiro') it.group.visible = banheiroApi.shell.ceiling.visible;
+      if (room === 'quintal') it.group.visible = quintalApi.shell.ceiling.visible;
+      else if (room === 'banheiro') it.group.visible = banheiroApi.shell.ceiling.visible;
       else if (room === 'cozinha') it.group.visible = cozinhaApi.shell.ceiling.visible;
       else it.group.visible = ceilingGroup.visible;
     } else if ((it.placement === 'wall' || it.wall) && it.wall) {
@@ -1416,6 +1581,9 @@ function updateCutaway() {
         it.group.visible = wObj ? wObj.visible : true;
       } else if (it.wall.startsWith('bn_')) {
         const wObj = banheiroApi.shell.walls[it.wall.replace('bn_', '')];
+        it.group.visible = wObj ? wObj.visible : true;
+      } else if (it.wall.startsWith('qt_')) {
+        const wObj = quintalApi.shell.walls[it.wall.replace('qt_', '')];
         it.group.visible = wObj ? wObj.visible : true;
       } else {
         it.group.visible = true;
@@ -1433,6 +1601,7 @@ function animate() {
   const delta = clock.getDelta();
 
   doorPivot.rotation.y += (doorTargetAngle - doorPivot.rotation.y) * 0.12;
+  quintalApi.update(delta);
 
   if (fpMode.active) {
     fpMode.update(delta);
@@ -1473,6 +1642,8 @@ function bootStudio() {
 
     renderInventory();
     animate();
+    // Busca estado mais recente no GitHub sem bloquear o boot
+    githubSync.autoLoadOnBoot();
   } catch (err) {
     console.error(err);
     document.getElementById('error-msg').textContent = String(err && err.stack ? err.stack : err);

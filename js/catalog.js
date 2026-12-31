@@ -65,7 +65,17 @@ const BASE_CATALOG = [
   { id: 'bn_papeleira_01',       name: 'Porta-Papel Higiênico',    cat: 'bathroom', placement: 'wall',     w: 0.15, d: 0.13, h: 0.22, dims: '15×22 cm',  defaultColor: '#59483b', defaultY: 0.72 },
   { id: 'bn_chuveiro_01',        name: 'Chuveiro Elétrico',        cat: 'bathroom', placement: 'wall',     w: 0.16, d: 0.44, h: 0.24, dims: '16×44 cm',  defaultColor: '#eceeed', defaultY: 2.12 },
   { id: 'bn_cesto_parede_01',    name: 'Cesto de Parede Furado',   cat: 'bathroom', placement: 'wall',     w: 0.22, d: 0.15, h: 0.18, dims: '22×18 cm',  defaultColor: '#d9dad6', defaultY: 1.24 },
-  { id: 'bn_frascos_janela_01',  name: 'Frascos no Peitoril',      cat: 'bathroom', placement: 'tabletop', w: 0.52, d: 0.10, h: 0.22, dims: '52×10 cm',  defaultColor: '#249c7a' }
+  { id: 'bn_frascos_janela_01',  name: 'Frascos no Peitoril',      cat: 'bathroom', placement: 'tabletop', w: 0.52, d: 0.10, h: 0.22, dims: '52×10 cm',  defaultColor: '#249c7a' },
+
+  // --- QUINTAL / LAVANDERIA (8) ---
+  { id: 'qt_tanque_01',          name: 'Tanque de Lavar',          cat: 'bath_laundry', placement: 'wall',     w: 0.52, d: 0.44, h: 0.30, dims: '52×44 cm',   defaultColor: '#eceef0', defaultY: 0.72, isSurface: true, surfaceHeight: 0.15 },
+  { id: 'qt_vassoura_01',        name: 'Vassoura',                 cat: 'bath_laundry', placement: 'floor',    w: 0.28, d: 0.14, h: 1.32, dims: '28×14 cm',   defaultColor: '#525860' },
+  { id: 'qt_rodo_01',            name: 'Rodo de Limpeza',          cat: 'bath_laundry', placement: 'floor',    w: 0.34, d: 0.16, h: 0.06, dims: '34×16 cm',   defaultColor: '#2c3035' },
+  { id: 'qt_galao_agua_01',      name: 'Galão 5L',                 cat: 'bath_laundry', placement: 'floor',    w: 0.18, d: 0.18, h: 0.32, dims: '18×18 cm',   defaultColor: '#3b7ab8' },
+  { id: 'qt_frascos_limpeza_01', name: 'Frascos de Limpeza',       cat: 'bath_laundry', placement: 'floor',    w: 0.26, d: 0.22, h: 0.24, dims: '26×22 cm',   defaultColor: '#8f3f71' },
+  { id: 'qt_saco_plastico_01',   name: 'Sacola de Limpeza',        cat: 'bath_laundry', placement: 'floor',    w: 0.28, d: 0.26, h: 0.22, dims: '28×26 cm',   defaultColor: '#d9d7dc' },
+  { id: 'qt_balde_preto_01',     name: 'Balde Preto',              cat: 'bath_laundry', placement: 'floor',    w: 0.28, d: 0.28, h: 0.26, dims: 'Ø 28×26 cm', defaultColor: '#1d1f22' },
+  { id: 'qt_pochete_01',         name: 'Pochete Preta',            cat: 'bath_laundry', placement: 'tabletop', w: 0.24, d: 0.12, h: 0.10, dims: '24×12 cm',   defaultColor: '#1f2023' }
 ];
 
 export const CATALOG = [...BASE_CATALOG, ...EXTRA_CATALOG];
