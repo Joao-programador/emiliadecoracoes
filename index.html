@@ -389,6 +389,24 @@
       </label>
     </div>
 
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-center text-[11px]">
+      <label class="flex items-center gap-2">
+        <span class="text-muted font-medium w-11">Largura</span>
+        <input id="insp-sx" type="range" min="25" max="300" step="1" class="flex-1" />
+        <span class="flex items-center gap-0.5 font-semibold text-ink"><input id="insp-sx-num" type="number" min="10" max="500" step="1" value="100" aria-label="Largura em porcentagem" class="ui-input !w-14 px-1.5 py-0.5 text-right text-[11px] tabular-nums" />%</span>
+      </label>
+      <label class="flex items-center gap-2">
+        <span class="text-muted font-medium w-11">Altura*</span>
+        <input id="insp-sy" type="range" min="25" max="300" step="1" class="flex-1" />
+        <span class="flex items-center gap-0.5 font-semibold text-ink"><input id="insp-sy-num" type="number" min="10" max="500" step="1" value="100" aria-label="Altura do objeto em porcentagem" class="ui-input !w-14 px-1.5 py-0.5 text-right text-[11px] tabular-nums" />%</span>
+      </label>
+      <label class="flex items-center gap-2">
+        <span class="text-muted font-medium w-11">Profund.</span>
+        <input id="insp-sz" type="range" min="25" max="300" step="1" class="flex-1" />
+        <span class="flex items-center gap-0.5 font-semibold text-ink"><input id="insp-sz-num" type="number" min="10" max="500" step="1" value="100" aria-label="Profundidade em porcentagem" class="ui-input !w-14 px-1.5 py-0.5 text-right text-[11px] tabular-nums" />%</span>
+      </label>
+    </div>
+
     <div id="insp-dims" class="text-[11px] text-muted tabular-nums"></div>
 
     <div class="flex items-center gap-2 flex-wrap pt-0.5">

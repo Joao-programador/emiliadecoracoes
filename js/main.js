@@ -269,10 +269,15 @@ function createSceneItem(cfg, recordUndo = false) {
   const color = cfg.color || meta.defaultColor;
   const { group, tintMats, lights } = buildModel(meta.id, color, { forPreview: false });
   const scale = cfg.scale || 1.0;
+  const scaleXYZ = {
+    x: Number(cfg.scaleXYZ?.x) || 1,
+    y: Number(cfg.scaleXYZ?.y) || 1,
+    z: Number(cfg.scaleXYZ?.z) || 1
+  };
 
   group.position.set(cfg.x || 0, cfg.y || 0, cfg.z || 0);
   group.rotation.y = cfg.rotY || 0;
-  group.scale.setScalar(scale);
+  group.scale.set(scale * scaleXYZ.x, scale * scaleXYZ.y, scale * scaleXYZ.z);
 
   const item = {
     uid: nextItemUid++,
@@ -282,6 +287,7 @@ function createSceneItem(cfg, recordUndo = false) {
     meta,
     color,
     scale,
+    scaleXYZ,
     wall: cfg.wall || null,
     isClutter: !!cfg.isClutter,
     group,
@@ -322,6 +328,7 @@ function getSnapshot() {
       z: +it.group.position.z.toFixed(3),
       rotY: +it.group.rotation.y.toFixed(4),
       scale: +it.scale.toFixed(3),
+      scaleXYZ: it.scaleXYZ ? { x: +it.scaleXYZ.x.toFixed(3), y: +it.scaleXYZ.y.toFixed(3), z: +it.scaleXYZ.z.toFixed(3) } : undefined,
       color: it.color,
       wall: it.wall,
       isClutter: it.isClutter
@@ -1046,6 +1053,13 @@ function syncInspector() {
   document.getElementById('insp-scale').value = Math.min(300, Math.max(25, sc));
   const scaleNumEl = document.getElementById('insp-scale-num');
   if (scaleNumEl) scaleNumEl.value = sc;
+  ['x', 'y', 'z'].forEach(axis => {
+    const pct = Math.round((it.scaleXYZ?.[axis] || 1) * 100);
+    const slider = document.getElementById('insp-s' + axis);
+    const num = document.getElementById('insp-s' + axis + '-num');
+    if (slider) slider.value = Math.min(300, Math.max(25, pct));
+    if (num) num.value = pct;
+  });
   updateInspectorDims();
 
   const pal = it.meta.isLight ? LIGHT_PALETTE : COLOR_PALETTE;
@@ -1130,10 +1144,15 @@ document.getElementById('insp-y').oninput = (e) => {
 function updateInspectorDims() {
   if (!selectedItem) return;
   const it = selectedItem;
-  const cm = (v) => Math.round(v * it.scale * 100);
+  const cm = (v, axis) => Math.round(v * it.scale * (it.scaleXYZ?.[axis] || 1) * 100);
   const dimsEl = document.getElementById('insp-dims');
   if (dimsEl) dimsEl.textContent =
-    `Medidas: ${cm(it.meta.w)} × ${cm(it.meta.d)} × ${cm(it.meta.h)} cm (largura × profundidade × altura)`;
+    `Medidas: ${cm(it.meta.w, 'x')} × ${cm(it.meta.d, 'z')} × ${cm(it.meta.h, 'y')} cm (largura × profundidade × altura)`;
+}
+
+function applyItemScale(it) {
+  const xyz = it.scaleXYZ || { x: 1, y: 1, z: 1 };
+  it.group.scale.set(it.scale * xyz.x, it.scale * xyz.y, it.scale * xyz.z);
 }
 
 function applyInspectorScale(pct) {
@@ -1141,7 +1160,7 @@ function applyInspectorScale(pct) {
   const clamped = Math.min(500, Math.max(10, pct));
   const sc = clamped / 100;
   selectedItem.scale = sc;
-  selectedItem.group.scale.setScalar(sc);
+  applyItemScale(selectedItem);
   document.getElementById('insp-scale').value = Math.min(300, Math.max(25, clamped));
   const scaleNumEl2 = document.getElementById('insp-scale-num');
   if (scaleNumEl2) scaleNumEl2.value = Math.round(clamped);
@@ -1155,6 +1174,31 @@ document.getElementById('insp-scale-num').addEventListener('change', (e) => {
   if (!selectedItem) return;
   pushUndo();
   applyInspectorScale(parseFloat(e.target.value) || 100);
+});
+
+// Proporção por eixo: largura (x), altura do objeto (y), profundidade (z)
+['x', 'y', 'z'].forEach(axis => {
+  const slider = document.getElementById('insp-s' + axis);
+  const num = document.getElementById('insp-s' + axis + '-num');
+  const applyAxis = (pct) => {
+    if (!selectedItem) return;
+    const clamped = Math.min(500, Math.max(10, pct));
+    if (!selectedItem.scaleXYZ) selectedItem.scaleXYZ = { x: 1, y: 1, z: 1 };
+    selectedItem.scaleXYZ[axis] = clamped / 100;
+    applyItemScale(selectedItem);
+    if (slider) slider.value = Math.min(300, Math.max(25, clamped));
+    if (num) num.value = Math.round(clamped);
+    updateInspectorDims();
+    updateGizmo();
+    markShadowsDirty();
+  };
+  slider?.addEventListener('pointerdown', () => { if (selectedItem) pushUndo(); });
+  slider?.addEventListener('input', (e) => applyAxis(parseFloat(e.target.value)));
+  num?.addEventListener('change', (e) => {
+    if (!selectedItem) return;
+    pushUndo();
+    applyAxis(parseFloat(e.target.value) || 100);
+  });
 });
 document.getElementById('insp-dup').onclick = () => duplicateSelected();
 document.getElementById('insp-del').onclick = () => {
@@ -1237,6 +1281,7 @@ function duplicateSelected() {
     z: nz,
     rotY: it.group.rotation.y,
     scale: it.scale,
+    scaleXYZ: it.scaleXYZ ? { ...it.scaleXYZ } : undefined,
     color: it.color,
     wall: it.wall
   }, true);
