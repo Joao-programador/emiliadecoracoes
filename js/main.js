@@ -10,7 +10,7 @@ import {
   MOUNT_LABELS, CAM_PRESETS,
   kitchenLocalToWorld, bathLocalToWorld, getRoomAt, getFloorYAt
 } from './constants.js';
-import { createSharedRoomTextures, disposeObject3D } from './materials.js';
+import { createSharedRoomTextures, disposeObject3D, applyStudioEnvironment } from './materials.js';
 import { buildBedroomArchitecture, createCozinha, createBanheiro } from './rooms.js';
 import { CATALOG, getMeta } from './catalog.js';
 import { createModelBuilder, applySelectiveTint } from './builders.js';
@@ -32,6 +32,7 @@ renderer.toneMappingExposure = 1.08;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color('#0b1120');
+applyStudioEnvironment(renderer, scene, 0.72);
 
 const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.08, 60);
 camera.position.set(-5.6, 5.4, 4.6);
@@ -58,16 +59,20 @@ ceilingPoint.shadow.mapSize.set(1024, 1024);
 ceilingPoint.shadow.bias = -0.0015;
 scene.add(ceilingPoint);
 
-const doorFill = new THREE.DirectionalLight('#e0f2fe', 0.72);
-doorFill.position.set(-1.3, 2.2, -3.5);
+const doorFill = new THREE.DirectionalLight('#fff6ea', 0.88);
+doorFill.position.set(-4.5, 6.5, 1.5);
+doorFill.target.position.set(0, 0, 0.6);
 doorFill.castShadow = true;
-doorFill.shadow.mapSize.set(1024, 1024);
-doorFill.shadow.camera.left = -3;
-doorFill.shadow.camera.right = 3;
-doorFill.shadow.camera.top = 3;
-doorFill.shadow.camera.bottom = -3;
-doorFill.shadow.bias = -0.0012;
-scene.add(doorFill);
+doorFill.shadow.mapSize.set(2048, 2048);
+doorFill.shadow.camera.left = -6.5;
+doorFill.shadow.camera.right = 6.5;
+doorFill.shadow.camera.top = 6.5;
+doorFill.shadow.camera.bottom = -6.5;
+doorFill.shadow.camera.near = 0.5;
+doorFill.shadow.camera.far = 22;
+doorFill.shadow.bias = -0.0006;
+doorFill.shadow.normalBias = 0.02;
+scene.add(doorFill, doorFill.target);
 
 // =============================================================================
 // 3. TEXTURAS COMPARTILHADAS E ARQUITETURA DOS 3 CÔMODOS
@@ -927,14 +932,12 @@ WALL_COLORS.forEach(wc => {
 function applyFloorStyle(style, recordUndo = true) {
   if (recordUndo) pushUndo();
   roomState.floorStyle = style;
-  const mapLookup = {
-    mosaic: sharedTex.texFloorMosaic,
-    wood: sharedTex.texFloorWood,
-    concrete: sharedTex.texFloorConcrete,
-    porcelain: sharedTex.texFloorPorcelain
-  };
-  floorMat.map = mapLookup[style] || sharedTex.texFloorMosaic;
-  floorMat.roughness = style === 'porcelain' ? 0.28 : style === 'concrete' ? 0.78 : 0.45;
+  const pbr = sharedTex.floorPBR[style] || sharedTex.floorPBR.mosaic;
+  floorMat.map = pbr.map;
+  floorMat.bumpMap = pbr.bumpMap;
+  floorMat.bumpScale = pbr.bumpScale;
+  floorMat.roughnessMap = pbr.roughnessMap;
+  floorMat.roughness = pbr.roughness;
   floorMat.needsUpdate = true;
   document.querySelectorAll('.floor-btn').forEach(b => b.classList.toggle('active', b.dataset.floor === style));
 }
@@ -945,7 +948,8 @@ function applyLightPreset(preset, recordUndo = true) {
   if (preset === 'day') {
     ambLight.intensity = 0.55; ambLight.color.set('#f1f5f9');
     ceilingPoint.intensity = 3.4; ceilingPoint.color.set('#f8fbff');
-    doorFill.intensity = 0.75; doorFill.color.set('#e0f2fe');
+    doorFill.intensity = 0.88; doorFill.color.set('#fff6ea');
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.72;
     plafonMat.emissiveIntensity = 2.2;
     cozinhaApi.mainLight.intensity = 2.4; cozinhaApi.mainLight.color.set('#f4f8ff');
     cozinhaApi.sinkFill.intensity = 0.7;
@@ -956,7 +960,8 @@ function applyLightPreset(preset, recordUndo = true) {
   } else if (preset === 'warm') {
     ambLight.intensity = 0.42; ambLight.color.set('#fde68a');
     ceilingPoint.intensity = 2.6; ceilingPoint.color.set('#ffdfb8');
-    doorFill.intensity = 0.55; doorFill.color.set('#fdba74');
+    doorFill.intensity = 0.65; doorFill.color.set('#fdba74');
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.52;
     plafonMat.emissiveIntensity = 1.6;
     cozinhaApi.mainLight.intensity = 1.8; cozinhaApi.mainLight.color.set('#ffdfb8');
     cozinhaApi.sinkFill.intensity = 0.5;
@@ -967,7 +972,8 @@ function applyLightPreset(preset, recordUndo = true) {
   } else {
     ambLight.intensity = 0.16; ambLight.color.set('#64748b');
     ceilingPoint.intensity = 0.45; ceilingPoint.color.set('#ffd29d');
-    doorFill.intensity = 0.12; doorFill.color.set('#38bdf8');
+    doorFill.intensity = 0.16; doorFill.color.set('#64748b');
+    if ('environmentIntensity' in scene) scene.environmentIntensity = 0.18;
     plafonMat.emissiveIntensity = 0.35;
     cozinhaApi.mainLight.intensity = 0.45; cozinhaApi.mainLight.color.set('#ffd29d');
     cozinhaApi.sinkFill.intensity = 0.25;

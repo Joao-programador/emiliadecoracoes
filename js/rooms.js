@@ -9,12 +9,19 @@ function markTintable(mesh) {
 }
 
 export function buildBedroomArchitecture(THREE, scene, sharedTex) {
-  const { texFloorMosaic, texPlaster, texPVC } = sharedTex;
+  const { floorPBR, plasterPBR, pvcPBR } = sharedTex;
 
   const roomGroup = new THREE.Group();
   scene.add(roomGroup);
 
-  const floorMat = new THREE.MeshStandardMaterial({ map: texFloorMosaic, roughness: 0.42, metalness: 0.04 });
+  const floorMat = new THREE.MeshStandardMaterial({
+    map: floorPBR.mosaic.map,
+    bumpMap: floorPBR.mosaic.bumpMap,
+    bumpScale: floorPBR.mosaic.bumpScale,
+    roughnessMap: floorPBR.mosaic.roughnessMap,
+    roughness: floorPBR.mosaic.roughness,
+    metalness: 0.04
+  });
   const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), floorMat);
   floorMesh.rotation.x = -Math.PI / 2;
   floorMesh.receiveShadow = true;
@@ -30,7 +37,14 @@ export function buildBedroomArchitecture(THREE, scene, sharedTex) {
 
   // Teto PVC + Plafon LED
   const ceilingGroup = new THREE.Group();
-  const ceilingMat = new THREE.MeshStandardMaterial({ map: texPVC, roughness: 0.45, metalness: 0.05 });
+  const ceilingMat = new THREE.MeshStandardMaterial({
+    map: pvcPBR.map,
+    bumpMap: pvcPBR.bumpMap,
+    bumpScale: pvcPBR.bumpScale,
+    roughnessMap: pvcPBR.roughnessMap,
+    roughness: pvcPBR.roughness,
+    metalness: 0.04
+  });
   const ceilingMesh = new THREE.Mesh(new THREE.PlaneGeometry(ROOM_W, ROOM_D), ceilingMat);
   ceilingMesh.rotation.x = Math.PI / 2;
   ceilingMesh.position.y = ROOM_H;
@@ -48,11 +62,19 @@ export function buildBedroomArchitecture(THREE, scene, sharedTex) {
   roomGroup.add(ceilingGroup);
 
   // Materiais individuais para cada parede (suporta parede de destaque)
+  const mkWallMat = () => new THREE.MeshStandardMaterial({
+    color: '#eceae4',
+    map: plasterPBR.map,
+    bumpMap: plasterPBR.bumpMap,
+    bumpScale: plasterPBR.bumpScale,
+    roughnessMap: plasterPBR.roughnessMap,
+    roughness: plasterPBR.roughness
+  });
   const wallMats = {
-    north: new THREE.MeshStandardMaterial({ color: '#eceae4', map: texPlaster, roughness: 0.92 }),
-    south: new THREE.MeshStandardMaterial({ color: '#eceae4', map: texPlaster, roughness: 0.92 }),
-    east:  new THREE.MeshStandardMaterial({ color: '#eceae4', map: texPlaster, roughness: 0.92 }),
-    west:  new THREE.MeshStandardMaterial({ color: '#eceae4', map: texPlaster, roughness: 0.92 })
+    north: mkWallMat(),
+    south: mkWallMat(),
+    east:  mkWallMat(),
+    west:  mkWallMat()
   };
 
   const wallGroups = {
@@ -350,11 +372,11 @@ export function createCozinha(THREE, options = {}) {
 
     const map = trackTex(new THREE.CanvasTexture(colorCanvas), true);
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(0.55, 0.55);
+    map.repeat.set(0.65, 0.65);
 
     const bumpMap = trackTex(new THREE.CanvasTexture(bumpCanvas), false);
     bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-    bumpMap.repeat.set(0.8, 0.8);
+    bumpMap.repeat.set(0.65, 0.65);
     return { map, bumpMap };
   }
 

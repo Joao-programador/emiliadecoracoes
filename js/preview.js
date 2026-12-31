@@ -2,7 +2,7 @@
 // THUMBNAIL GENERATOR LAZY (IntersectionObserver, MÁX. 2/FRAME) + PREVIEW 360°
 // =============================================================================
 import { COLOR_PALETTE, LIGHT_PALETTE, MOUNT_LABELS } from './constants.js';
-import { disposeObject3D, makeCanvasTex } from './materials.js';
+import { disposeObject3D, makeCanvasTex, applyStudioEnvironment } from './materials.js';
 
 export const thumbCache = new Map();
 
@@ -24,6 +24,7 @@ export class ThumbnailGenerator {
     this.renderer.toneMappingExposure = 1.15;
 
     this.scene = new THREE.Scene();
+    applyStudioEnvironment(this.renderer, this.scene, 0.78);
     this.camera = new THREE.PerspectiveCamera(36, 1, 0.05, 30);
 
     const amb = new THREE.AmbientLight('#ffffff', 1.1);
@@ -194,6 +195,7 @@ export function createPreviewModal(THREE, buildModel, onAddItem) {
       this.renderer.toneMappingExposure = 1.15;
 
       this.scene = new THREE.Scene();
+      applyStudioEnvironment(this.renderer, this.scene, 0.85);
       this.camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.05, 30);
 
       this.scene.add(new THREE.AmbientLight('#ffffff', 1.05));
