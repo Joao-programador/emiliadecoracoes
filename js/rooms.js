@@ -319,48 +319,22 @@ export function createCozinha(THREE, options = {}) {
   }
 
   function createWallPlasterTextures() {
-    const size = 512;
+    // Parede pintada: cor limpa e sólida, sem manchas (a cor vem do material)
+    const size = 64;
     const colorCanvas = makeCanvas(size, size);
     const bumpCanvas = makeCanvas(size, size);
     if (!colorCanvas || !bumpCanvas) return { map: null, bumpMap: null };
 
     const ctx = colorCanvas.getContext('2d');
-    const bctx = bumpCanvas.getContext('2d');
-    const rand = seededRandom(51208);
-
-    ctx.fillStyle = '#e2e3df';
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, size, size);
+
+    const bctx = bumpCanvas.getContext('2d');
     bctx.fillStyle = '#808080';
     bctx.fillRect(0, 0, size, size);
 
-    for (let i = 0; i < 60; i++) {
-      const x = rand() * size, y = rand() * size, r = 20 + rand() * 85;
-      const shade = rand() > 0.35 ? 'rgba(155,158,152,0.08)' : 'rgba(250,250,247,0.09)';
-      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-      g.addColorStop(0, shade);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, size, size);
-    }
-
-    for (let i = 0; i < 3200; i++) {
-      const x = rand() * size, y = rand() * size, s = 1 + rand() * 2;
-      const v = Math.floor(105 + rand() * 45);
-      bctx.fillStyle = `rgb(${v},${v},${v})`;
-      bctx.fillRect(x, y, s, s);
-      if (i % 5 === 0) {
-        ctx.fillStyle = rand() > 0.5 ? 'rgba(140,142,138,0.06)' : 'rgba(255,255,255,0.06)';
-        ctx.fillRect(x, y, s, s);
-      }
-    }
-
     const map = trackTex(new THREE.CanvasTexture(colorCanvas), true);
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(0.65, 0.65);
-
     const bumpMap = trackTex(new THREE.CanvasTexture(bumpCanvas), false);
-    bumpMap.wrapS = bumpMap.wrapT = THREE.RepeatWrapping;
-    bumpMap.repeat.set(0.65, 0.65);
     return { map, bumpMap };
   }
 
@@ -505,7 +479,7 @@ export function createCozinha(THREE, options = {}) {
     color: '#eceae4',
     map: wallTex.map,
     bumpMap: wallTex.bumpMap,
-    bumpScale: 0.006,
+    bumpScale: 0,
     roughness: 0.9,
     metalness: 0.0
   }));

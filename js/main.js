@@ -1739,9 +1739,14 @@ WALL_COLORS.forEach(wc => {
   b.className = 'swatch w-7 h-7 cursor-pointer';
   b.style.background = wc.hex;
   b.title = wc.name;
-  b.onclick = () => {
+  b.onclick = () => paintWalls(wc.hex, wc.name);
+  wallSwatchBox.appendChild(b);
+});
+
+function paintWalls(hex, name) {
     pushUndo();
     const target = document.getElementById('wall-target').value;
+    const wc = { hex, name };
     if (target === 'all') {
       Object.keys(wallMats).forEach(k => {
         roomState.wallColors[k] = wc.hex;
@@ -1765,9 +1770,84 @@ WALL_COLORS.forEach(wc => {
       wallMats[target].color.set(wc.hex);
     }
     showToast(`Parede pintada: ${wc.name}`);
+}
+
+// Cor personalizada: pinta ao vivo enquanto escolhe no seletor do sistema
+const customColorInput = document.getElementById('wall-custom-color');
+if (customColorInput) {
+  let customUndoPushed = false;
+  customColorInput.addEventListener('input', () => {
+    if (!customUndoPushed) { pushUndo(); customUndoPushed = true; }
+    const hex = customColorInput.value;
+    const target = document.getElementById('wall-target').value;
+    const apply = (mats, prefix) => Object.keys(mats).forEach(k => {
+      roomState.wallColors[prefix + k] = hex;
+      mats[k].color.set(hex);
+    });
+    if (target === 'all') apply(wallMats, '');
+    else if (target === 'cz_all') { if (cozinhaApi.wallMats) apply(cozinhaApi.wallMats, 'cz_'); }
+    else if (target.startsWith('cz_')) {
+      const k = target.slice(3);
+      if (cozinhaApi.wallMats && cozinhaApi.wallMats[k]) {
+        roomState.wallColors[target] = hex;
+        cozinhaApi.wallMats[k].color.set(hex);
+      }
+    } else if (wallMats[target]) {
+      roomState.wallColors[target] = hex;
+      wallMats[target].color.set(hex);
+    }
+  });
+  customColorInput.addEventListener('change', () => {
+    customUndoPushed = false;
+    showToast(`Parede pintada: ${customColorInput.value}`);
+  });
+}
+
+// Dropdown customizado do seletor de parede (o <select> fica escondido
+// só como fonte do valor, pra não mexer no resto do código)
+(function setupWallSelect() {
+  const select = document.getElementById('wall-target');
+  const btn = document.getElementById('wall-target-btn');
+  const menu = document.getElementById('wall-target-menu');
+  const label = document.getElementById('wall-target-label');
+  if (!select || !btn || !menu) return;
+
+  const render = () => {
+    menu.innerHTML = '';
+    select.querySelectorAll('optgroup').forEach(group => {
+      const g = document.createElement('div');
+      g.className = 'wall-select-group';
+      g.textContent = group.label;
+      menu.appendChild(g);
+      group.querySelectorAll('option').forEach(opt => {
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = 'wall-select-item' + (opt.value === select.value ? ' active' : '');
+        item.textContent = opt.textContent;
+        item.onclick = () => {
+          select.value = opt.value;
+          label.textContent = opt.textContent;
+          menu.classList.add('hidden');
+          btn.setAttribute('aria-expanded', 'false');
+        };
+        menu.appendChild(item);
+      });
+    });
   };
-  wallSwatchBox.appendChild(b);
-});
+  btn.onclick = (e) => {
+    e.stopPropagation();
+    const opening = menu.classList.contains('hidden');
+    if (opening) render();
+    menu.classList.toggle('hidden', !opening);
+    btn.setAttribute('aria-expanded', String(opening));
+  };
+  document.addEventListener('click', (e) => {
+    if (!menu.classList.contains('hidden') && !e.target.closest('.wall-select')) {
+      menu.classList.add('hidden');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+  });
+})();
 
 function applyFloorStyle(style, recordUndo = true) {
   if (recordUndo) pushUndo();

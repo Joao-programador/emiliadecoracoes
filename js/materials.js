@@ -371,61 +371,21 @@ export function createSharedRoomTextures() {
     }
   }, 2.6, 3.0, false);
 
-  // 5. Reboco da Parede (calibrado pelas fotos em refs/: desempenado suave + micro-grão)
-  const plasterMap = makeCanvasTex(512, (ctx, s) => {
-    const rnd = seededRand(504);
-    ctx.fillStyle = '#fcfbf8';
+  // 5. Parede pintada: cor limpa e sólida, sem manchas (a cor vem do material)
+  const plasterMap = makeCanvasTex(64, (ctx, s) => {
+    ctx.fillStyle = '#ffffff';
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 90; i++) {
-      const x = rnd() * s, y = rnd() * s, r = 24 + rnd() * 96;
-      const shade = rnd() > 0.42 ? 'rgba(170,165,156,0.06)' : 'rgba(255,255,252,0.08)';
-      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-      g.addColorStop(0, shade);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, s, s);
-    }
-    for (let i = 0; i < 4200; i++) {
-      const x = rnd() * s, y = rnd() * s, sz = 1 + rnd() * 2;
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(90,85,78,0.025)' : 'rgba(255,255,255,0.035)';
-      ctx.fillRect(x, y, sz, sz);
-    }
-  }, 2.2, 2.2, true);
+  }, 1, 1, true);
 
-  const plasterBump = makeCanvasTex(512, (ctx, s) => {
-    const rnd = seededRand(505);
+  const plasterBump = makeCanvasTex(64, (ctx, s) => {
     ctx.fillStyle = '#808080';
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 70; i++) {
-      const x = rnd() * s, y = rnd() * s, r = 20 + rnd() * 75;
-      const v = rnd() > 0.5 ? 152 : 104;
-      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-      g.addColorStop(0, `rgba(${v},${v},${v},0.28)`);
-      g.addColorStop(1, 'rgba(128,128,128,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, s, s);
-    }
-    for (let i = 0; i < 5000; i++) {
-      const v = Math.floor(96 + rnd() * 64);
-      ctx.fillStyle = `rgb(${v},${v},${v})`;
-      ctx.fillRect(rnd() * s, rnd() * s, 2, 2);
-    }
-  }, 2.2, 2.2, false);
+  }, 1, 1, false);
 
-  const plasterRough = makeCanvasTex(512, (ctx, s) => {
-    const rnd = seededRand(506);
-    ctx.fillStyle = '#dcdcdc';
+  const plasterRough = makeCanvasTex(64, (ctx, s) => {
+    ctx.fillStyle = '#e8e8e8';
     ctx.fillRect(0, 0, s, s);
-    for (let i = 0; i < 65; i++) {
-      const v = Math.floor(204 + rnd() * 44);
-      const x = rnd() * s, y = rnd() * s, r = 22 + rnd() * 64;
-      const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-      g.addColorStop(0, `rgba(${v},${v},${v},0.38)`);
-      g.addColorStop(1, 'rgba(220,220,220,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, 0, s, s);
-    }
-  }, 2.2, 2.2, false);
+  }, 1, 1, false);
 
   // 6. Forro PVC (calibrado pelas fotos em refs/: réguas estreitas brancas com friso V)
   const pvcMap = makeCanvasTex(256, (ctx, s) => {
@@ -685,12 +645,12 @@ export function createSharedRoomTextures() {
     texPlaster: plasterMap,
     texPVC: pvcMap,
     floorPBR: {
-      mosaic:    { map: mosaicMap,    bumpMap: mosaicBump,    roughnessMap: mosaicRough,    bumpScale: 0.007, roughness: 0.90 },
+      mosaic:    { map: mosaicMap,    bumpMap: mosaicBump,    roughnessMap: mosaicRough,    bumpScale: 0, roughness: 0.90 },
       wood:      { map: woodMap,      bumpMap: woodBump,      roughnessMap: woodRough,      bumpScale: 0.005, roughness: 0.90 },
       concrete:  { map: concreteMap,  bumpMap: concreteBump,  roughnessMap: concreteRough,  bumpScale: 0.005, roughness: 0.95 },
       porcelain: { map: porcelainMap, bumpMap: porcelainBump, roughnessMap: porcelainRough, bumpScale: 0.004, roughness: 0.88 }
     },
-    plasterPBR: { map: plasterMap, bumpMap: plasterBump, roughnessMap: plasterRough, bumpScale: 0.007, roughness: 0.95 },
+    plasterPBR: { map: plasterMap, bumpMap: plasterBump, roughnessMap: plasterRough, bumpScale: 0, roughness: 0.95 },
     pvcPBR:     { map: pvcMap,     bumpMap: pvcBump,     roughnessMap: pvcRough,     bumpScale: 0.006, roughness: 0.85 },
     texToucan,
     texBotanical,

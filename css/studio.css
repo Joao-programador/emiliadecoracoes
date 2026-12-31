@@ -677,3 +677,56 @@ input[type="range"] {
   background: var(--surface);
   box-shadow: var(--shadow-card);
 }
+
+/* Seletor de parede customizado (substitui o select genérico) */
+.wall-select { position: relative; }
+.wall-select-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--font-sans); font-size: 11px; font-weight: 600;
+  color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-pill);
+  padding: 6px 12px; cursor: pointer;
+  transition: border-color 0.2s var(--ease-door), box-shadow 0.2s var(--ease-door);
+}
+.wall-select-btn:hover { border-color: var(--primary); }
+.wall-select-btn:focus-visible { outline: none; box-shadow: var(--ring-primary); }
+.wall-select-menu {
+  position: absolute; right: 0; top: calc(100% + 6px); z-index: 50;
+  min-width: 220px; max-height: 320px; overflow-y: auto;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-card); box-shadow: var(--shadow-warm);
+  padding: 6px;
+}
+.wall-select-group {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--text-muted);
+  padding: 8px 10px 4px;
+}
+.wall-select-item {
+  display: block; width: 100%; text-align: left;
+  font-family: var(--font-sans); font-size: 12px; color: var(--text);
+  background: none; border: none; border-radius: 10px;
+  padding: 7px 10px; cursor: pointer;
+}
+.wall-select-item:hover { background: var(--primary-soft); }
+.wall-select-item.active { background: var(--primary-soft); color: var(--primary-deep); font-weight: 600; }
+
+/* Bolinha de cor personalizada */
+.swatch-custom {
+  position: relative; width: 28px; height: 28px; flex-shrink: 0;
+  border-radius: var(--radius-pill); cursor: pointer;
+  border: 1px dashed var(--border-strong);
+  background: conic-gradient(var(--primary), var(--brass), var(--sage), var(--primary));
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: transform 0.16s var(--ease-door);
+}
+.swatch-custom:hover { transform: scale(1.1); }
+.swatch-custom span {
+  width: 16px; height: 16px; border-radius: var(--radius-pill);
+  background: var(--surface); color: var(--primary-deep);
+  font-size: 13px; font-weight: 700; line-height: 16px; text-align: center;
+  pointer-events: none;
+}
+.swatch-custom input[type="color"] {
+  position: absolute; inset: 0; opacity: 0; cursor: pointer;
+}
