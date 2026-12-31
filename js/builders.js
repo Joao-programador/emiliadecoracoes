@@ -4,6 +4,21 @@
 import { getMeta } from './catalog.js';
 import { addContactShadow } from './materials.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { FURNITURE_BUILDERS, RECIPES_FURNITURE } from './builders_furniture.js';
+import { APPLIANCES_BATH_BUILDERS, RECIPES_APPLIANCES_BATH } from './builders_appliances_bath.js';
+import { DECOR_LIGHTING_BUILDERS, RECIPES_DECOR_LIGHTING } from './builders_decor_lighting.js';
+
+export const PARAMETRIC_BUILDERS = {
+  ...FURNITURE_BUILDERS,
+  ...APPLIANCES_BATH_BUILDERS,
+  ...DECOR_LIGHTING_BUILDERS
+};
+
+export const MODEL_RECIPES = {
+  ...RECIPES_FURNITURE,
+  ...RECIPES_APPLIANCES_BATH,
+  ...RECIPES_DECOR_LIGHTING
+};
 
 export function applySelectiveTint(group, colorHex, meta, forceCollect = false) {
   const tintMats = [];
@@ -119,11 +134,55 @@ export function createModelBuilder({ THREE, cozinhaApi, banheiroApi, sharedTex }
 
     const mainMat    = mkPbr('wood', colorHex, { tint: true, roughness: 0.72, metalness: 0.04 });
     const fabricMat  = mkPbr('fabric', colorHex, { tint: true });
+    const rugMat     = mkPbr('rug', colorHex, { tint: true });
+    const metalMat   = mkPbr('metal', colorHex, { tint: true, roughness: 0.34, metalness: 0.76 });
     const darkMetal  = mkPbr('metal', '#27313d', { roughness: 0.36, metalness: 0.78 });
+    const chromeMat  = mkPbr('metal', '#dce2e8', { roughness: 0.16, metalness: 0.92 });
+    const goldMat    = mkPbr('metal', '#d4af37', { roughness: 0.24, metalness: 0.88 });
     const warmWood   = mkPbr('wood', '#b99062', { roughness: 0.72, metalness: 0.03 });
     const whiteMat   = mkMat('#f4f4f5', 0.48, 0.04);
+    const glassMat   = new THREE.MeshStandardMaterial({ color: '#dce8f2', roughness: 0.08, metalness: 0.15, transparent: true, opacity: 0.42 });
     const leafMat1   = mkMat('#3f7a4c', 0.68, 0.02);
     const leafMat2   = mkMat('#5b9a5b', 0.66, 0.02);
+    const screenMat  = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.08, metalness: 0.65 });
+
+    // Despacho declarativo via MODEL_RECIPES para os 334 itens do catálogo expandido
+    const recipe = MODEL_RECIPES[catalogId];
+    if (recipe && PARAMETRIC_BUILDERS[recipe.builder] && meta) {
+      const addSphere = (r, seg, x, y, z, mat, sx = 1, sy = 1, sz = 1) => {
+        const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, Math.max(8, Math.round(seg * 0.75))), mat);
+        m.position.set(x, y, z);
+        if (sx !== 1 || sy !== 1 || sz !== 1) m.scale.set(sx, sy, sz);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        group.add(m);
+        return m;
+      };
+      const addTorus = (r, tube, radSeg, tubSeg, x, y, z, mat, rx = 0, ry = 0, rz = 0, arc = Math.PI * 2) => {
+        const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, radSeg, tubSeg, arc), mat);
+        m.position.set(x, y, z);
+        m.rotation.set(rx, ry, rz);
+        m.castShadow = true;
+        m.receiveShadow = true;
+        group.add(m);
+        return m;
+      };
+      const ctx = {
+        THREE, RoundedBoxGeometry, group,
+        w: meta.w, d: meta.d, h: meta.h,
+        colorHex, placement: meta.placement, forPreview,
+        tintMats, lights,
+        mkMat, mkPbr, addBox, addRoundedBox, addCyl, addSphere, addTorus, addPointLight,
+        mats: { mainMat, fabricMat, rugMat, metalMat, darkMetal, chromeMat, goldMat, warmWood, whiteMat, glassMat, leafMat1, leafMat2, screenMat },
+        textures: { texToucan, texBotanical, texBathmatPlaid }
+      };
+      PARAMETRIC_BUILDERS[recipe.builder](ctx, recipe);
+      const isFlatMat = catalogId.startsWith('rug_') || catalogId === 'orig_bathmat' || catalogId === 'doormat_coir' || catalogId === 'yoga_mat_flat' || catalogId === 'bath_mat_plush';
+      if (!forPreview && meta.placement === 'floor' && !isFlatMat) {
+        addContactShadow(group, meta.w, meta.d);
+      }
+      return { group, tintMats, lights };
+    }
 
     switch (catalogId) {
       // ==================== ORIGINAIS DO QUARTO ====================

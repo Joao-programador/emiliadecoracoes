@@ -1,8 +1,9 @@
 // =============================================================================
-// CATÁLOGO BASE (51 ITENS) + ORIGINAIS (9 ITENS)
+// CATÁLOGO COMPLETO (51 BASE + 334 EXTRA = 385 ITENS) + ORIGINAIS (9 ITENS)
 // =============================================================================
+import { EXTRA_CATALOG } from './extra_catalog.js';
 
-export const CATALOG = [
+const BASE_CATALOG = [
   // --- MÓVEIS (10) ---
   { id: 'desk_laptop',    name: 'Escrivaninha c/ Notebook', cat: 'furniture', placement: 'floor',    w: 1.20, d: 0.58, h: 0.76, dims: '120×58 cm', defaultColor: '#c8a97e', isSurface: true, surfaceHeight: 0.76 },
   { id: 'office_chair',   name: 'Cadeira de Escritório',    cat: 'furniture', placement: 'floor',    w: 0.58, d: 0.58, h: 0.96, dims: '58×58 cm',  defaultColor: '#1e293b' },
@@ -66,6 +67,8 @@ export const CATALOG = [
   { id: 'bn_cesto_parede_01',    name: 'Cesto de Parede Furado',   cat: 'bathroom', placement: 'wall',     w: 0.22, d: 0.15, h: 0.18, dims: '22×18 cm',  defaultColor: '#d9dad6', defaultY: 1.24 },
   { id: 'bn_frascos_janela_01',  name: 'Frascos no Peitoril',      cat: 'bathroom', placement: 'tabletop', w: 0.52, d: 0.10, h: 0.22, dims: '52×10 cm',  defaultColor: '#249c7a' }
 ];
+
+export const CATALOG = [...BASE_CATALOG, ...EXTRA_CATALOG];
 
 export const ORIGINAL_META = {
   orig_bed:        { id: 'orig_bed',        name: 'Cama Box Baú (Original)',    placement: 'floor', w: 1.92, d: 0.92, h: 0.56, defaultColor: '#c4969a' },

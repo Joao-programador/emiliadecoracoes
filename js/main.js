@@ -8,7 +8,7 @@ import {
   ROOM_W, ROOM_D, ROOM_H, HALF_W, HALF_D, STORAGE_KEY,
   KITCHEN_ANCHOR, BATH_ANCHOR, WALL_COLORS, COLOR_PALETTE, LIGHT_PALETTE,
   MOUNT_LABELS, CAM_PRESETS,
-  kitchenLocalToWorld, bathLocalToWorld, getRoomAt, getFloorYAt
+  kitchenLocalToWorld, bathLocalToWorld, getRoomAt, getFloorYAt, getCeilingYAt
 } from './constants.js';
 import { createSharedRoomTextures, disposeObject3D, applyStudioEnvironment } from './materials.js';
 import { buildBedroomArchitecture, createCozinha, createBanheiro } from './rooms.js';
@@ -409,6 +409,7 @@ function findSurfaceHeightAt(x, z, excludeUid) {
 
 function getPlaneYForItem(item) {
   if (item.placement === 'tabletop') return item.group.position.y;
+  if (item.placement === 'ceiling') return getCeilingYAt(item.group.position.x, item.group.position.z, CZ_WORLD, BN_WORLD);
   return getFloorYAt(item.group.position.x, item.group.position.z, CZ_WORLD, BN_WORLD);
 }
 
@@ -448,6 +449,13 @@ canvas.addEventListener('pointerdown', (ev) => {
 
       if (found.placement === 'wall') {
         dragMode = 'wall';
+      } else if (found.placement === 'ceiling') {
+        dragMode = 'ceiling';
+        setFloorPlaneY(getCeilingYAt(found.group.position.x, found.group.position.z, CZ_WORLD, BN_WORLD));
+        const pt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(floorPlane, pt)) {
+          dragOffset.set(found.group.position.x - pt.x, 0, found.group.position.z - pt.z);
+        }
       } else {
         dragMode = 'floor';
         setFloorPlaneY(getPlaneYForItem(found));
@@ -484,6 +492,32 @@ window.addEventListener('pointermove', (ev) => {
         newRot = Math.round(newRot / step) * step;
       }
       selectedItem.group.rotation.y = newRot;
+      syncInspector();
+      updateGizmo();
+    }
+  } else if (dragMode === 'ceiling') {
+    const pt = new THREE.Vector3();
+    if (raycaster.ray.intersectPlane(floorPlane, pt)) {
+      const targetCeilY = getCeilingYAt(pt.x + dragOffset.x, pt.z + dragOffset.z, CZ_WORLD, BN_WORLD);
+      if (Math.abs(-floorPlane.constant - targetCeilY) > 0.01) {
+        setFloorPlaneY(targetCeilY);
+        raycaster.ray.intersectPlane(floorPlane, pt);
+      }
+      let nx = snapVal(pt.x + dragOffset.x);
+      let nz = snapVal(pt.z + dragOffset.z);
+      const room = getRoomAt(nx, nz);
+      if (room === 'banheiro') {
+        nx = THREE.MathUtils.clamp(nx, BN_WORLD.minX + 0.14, BN_WORLD.maxX - 0.14);
+        nz = THREE.MathUtils.clamp(nz, BN_WORLD.minZ + 0.14, -HALF_D - 0.10);
+      } else if (room === 'cozinha') {
+        nx = THREE.MathUtils.clamp(nx, CZ_WORLD.minX + 0.18, CZ_WORLD.maxX - 0.18);
+        nz = THREE.MathUtils.clamp(nz, HALF_D + 0.10, CZ_WORLD.maxZ - 0.18);
+      } else {
+        nx = THREE.MathUtils.clamp(nx, -HALF_W + 0.18, HALF_W - 0.18);
+        nz = THREE.MathUtils.clamp(nz, -HALF_D + 0.18, HALF_D - 0.18);
+      }
+      const ceilY = getCeilingYAt(nx, nz, CZ_WORLD, BN_WORLD);
+      selectedItem.group.position.set(nx, ceilY - selectedItem.meta.h * selectedItem.scale, nz);
       syncInspector();
       updateGizmo();
     }
@@ -610,7 +644,7 @@ function selectItem(item) {
   const hint = document.getElementById('hint-bar');
   if (!item) {
     insp.classList.add('hidden');
-    hint.classList.remove('hidden');
+    if (typeof fpMode === 'undefined' || !fpMode.active) hint.classList.remove('hidden');
     updateGizmo();
     refreshSceneList();
     return;
@@ -747,6 +781,19 @@ function duplicateSelected() {
     const maxY = room === 'cozinha' ? CZ_WORLD.floorY + 2.45 : room === 'banheiro' ? BN_WORLD.floorY + BN_WORLD.height - 0.15 : ROOM_H - 0.18;
     const minY = room === 'cozinha' ? CZ_WORLD.floorY + 0.18 : room === 'banheiro' ? BN_WORLD.floorY + 0.15 : 0.18;
     ny = THREE.MathUtils.clamp(ny + 0.12, minY, maxY);
+  } else if (it.placement === 'ceiling') {
+    const offset = 0.24;
+    if (room === 'banheiro') {
+      nx = THREE.MathUtils.clamp(nx + offset, BN_WORLD.minX + 0.14, BN_WORLD.maxX - 0.14);
+      nz = THREE.MathUtils.clamp(nz + offset, BN_WORLD.minZ + 0.14, BN_WORLD.maxZ - 0.14);
+    } else if (room === 'cozinha') {
+      nx = THREE.MathUtils.clamp(nx + offset, CZ_WORLD.minX + 0.18, CZ_WORLD.maxX - 0.18);
+      nz = THREE.MathUtils.clamp(nz + offset, CZ_WORLD.minZ + 0.18, CZ_WORLD.maxZ - 0.18);
+    } else {
+      nx = THREE.MathUtils.clamp(nx + offset, -HALF_W + 0.18, HALF_W - 0.18);
+      nz = THREE.MathUtils.clamp(nz + offset, -HALF_D + 0.18, HALF_D - 0.18);
+    }
+    ny = getCeilingYAt(nx, nz, CZ_WORLD, BN_WORLD) - it.meta.h * it.scale;
   } else {
     const offset = 0.22;
     if (room === 'banheiro') {
@@ -840,7 +887,21 @@ function renderInventory(cat = activeCat, query = '', mount = activeMount) {
 
 function spawnFromCatalog(c, customColor = null) {
   const cfg = { catalogId: c.id, color: customColor || c.defaultColor };
-  if (c.cat === 'bathroom') {
+  if (c.placement === 'ceiling') {
+    const tgtRoom = getRoomAt(controls.target.x, controls.target.z);
+    if (tgtRoom === 'banheiro' || c.cat === 'bathroom') {
+      cfg.x = (BN_WORLD.minX + BN_WORLD.maxX) * 0.5;
+      cfg.z = (BN_WORLD.minZ + BN_WORLD.maxZ) * 0.5;
+    } else if (tgtRoom === 'cozinha' || c.cat === 'kitchen') {
+      cfg.x = (CZ_WORLD.minX + CZ_WORLD.maxX) * 0.5;
+      cfg.z = (CZ_WORLD.minZ + CZ_WORLD.maxZ) * 0.5;
+    } else {
+      cfg.x = 0;
+      cfg.z = 0;
+    }
+    cfg.y = getCeilingYAt(cfg.x, cfg.z, CZ_WORLD, BN_WORLD) - c.h;
+    cfg.rotY = 0;
+  } else if (c.cat === 'bathroom' || c.cat === 'bath_laundry') {
     if (c.placement === 'wall') {
       cfg.x = BN_WORLD.minX + 0.012;
       cfg.y = BN_WORLD.floorY + (c.defaultY || 1.35);
@@ -1223,7 +1284,12 @@ function updateCutaway() {
   banheiroApi.shell.ceiling.visible = camera.position.y < (BN_WORLD.floorY + BN_WORLD.height - 0.25) && camera.position.z < -HALF_D;
 
   sceneItems.forEach(it => {
-    if ((it.placement === 'wall' || it.wall) && it.wall) {
+    if (it.placement === 'ceiling') {
+      const room = getRoomAt(it.group.position.x, it.group.position.z);
+      if (room === 'banheiro') it.group.visible = banheiroApi.shell.ceiling.visible;
+      else if (room === 'cozinha') it.group.visible = cozinhaApi.shell.ceiling.visible;
+      else it.group.visible = ceilingGroup.visible;
+    } else if ((it.placement === 'wall' || it.wall) && it.wall) {
       if (wallGroups[it.wall]) it.group.visible = wallGroups[it.wall].visible;
       else if (it.wall.startsWith('cz_')) {
         const wObj = cozinhaApi.shell.walls[it.wall.replace('cz_', '')];
