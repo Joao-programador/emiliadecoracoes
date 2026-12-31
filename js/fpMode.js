@@ -39,6 +39,7 @@ export function createFpMode(deps) {
     lookDidDrag: false,
     isPointerLocked: false,
     savedOrbit: null,
+    transition: null, // voo de câmera entrando/saindo do FPS
     savedSidebarOpen: true,
     minimapCtx: null,
 
@@ -146,6 +147,38 @@ export function createFpMode(deps) {
       document.getElementById('fp-btn-crouch').classList.toggle('active', this.crouching);
     },
 
+    // Voo suave de câmera entre a vista orbital e o FPS (sem teleporte).
+    startTransition(mode, toPos, toQuat, toFov, onDone) {
+      this.transition = {
+        mode, t: 0, dur: 1.25,
+        fromPos: camera.position.clone(),
+        fromQuat: camera.quaternion.clone(),
+        fromFov: camera.fov,
+        toPos: toPos.clone(), toQuat: toQuat.clone(), toFov,
+        onDone
+      };
+    },
+
+    stepTransition(dt) {
+      const tr = this.transition;
+      tr.t = Math.min(1, tr.t + dt / tr.dur);
+      const e = tr.t < 0.5 ? 4 * tr.t ** 3 : 1 - Math.pow(-2 * tr.t + 2, 3) / 2;
+      // arco leve: sobe um pouco no meio do caminho, como um drone pousando
+      camera.position.lerpVectors(tr.fromPos, tr.toPos, e);
+      camera.position.y += Math.sin(e * Math.PI) * 0.35;
+      camera.quaternion.slerpQuaternions(tr.fromQuat, tr.toQuat, e);
+      camera.fov = tr.fromFov + (tr.toFov - tr.fromFov) * e;
+      camera.updateProjectionMatrix();
+      if (tr.t >= 1) {
+        this.transition = null;
+        camera.position.copy(tr.toPos);
+        camera.quaternion.copy(tr.toQuat);
+        camera.fov = tr.toFov;
+        camera.updateProjectionMatrix();
+        if (tr.onDone) tr.onDone();
+      }
+    },
+
     enter() {
       if (this.active) return;
       this.active = true;
@@ -159,20 +192,6 @@ export function createFpMode(deps) {
       };
       this.savedSidebarOpen = getSidebarOpen();
 
-      if (getSidebarOpen()) {
-        setSidebarOpen(false);
-        sidebar.classList.add('-translate-x-[120%]');
-      }
-      sidebar.classList.remove('fp-sidebar-open');
-      document.querySelector('header').classList.add('hidden');
-      document.getElementById('hint-bar').classList.add('hidden');
-      document.getElementById('fp-hud').classList.remove('hidden');
-
-      controls.enabled = false;
-      camera.fov = this.fov;
-      camera.rotation.order = 'YXZ';
-      camera.updateProjectionMatrix();
-
       const free = this.findNearestFreePoint(-0.55, -0.65);
       this.pos.set(free.x, 0, free.z);
       this.vel.set(0, 0);
@@ -185,14 +204,29 @@ export function createFpMode(deps) {
       this.currentEyeOffset = this.personHeight - this.eyeDrop;
       this.updateHeightUI();
       this.syncHUDButtons();
-      this.applyCameraTransform();
 
-      showToast('Modo Pessoa (1,60 m): WASD anda, K catálogo, C agacha, E portas, X colisão, F mouse');
+      controls.enabled = false;
+      camera.rotation.order = 'YXZ';
+
+      const eyePos = new THREE.Vector3(this.pos.x, this.currentFloorY + this.currentEyeOffset, this.pos.z);
+      const eyeQuat = new THREE.Quaternion().setFromEuler(new THREE.Euler(this.pitch, this.yaw, 0, 'YXZ'));
+
+      this.startTransition('enter', eyePos, eyeQuat, this.fov, () => {
+        if (getSidebarOpen()) {
+          setSidebarOpen(false);
+          sidebar.classList.add('-translate-x-[120%]');
+        }
+        sidebar.classList.remove('fp-sidebar-open');
+        document.querySelector('header').classList.add('hidden');
+        document.getElementById('hint-bar').classList.add('hidden');
+        document.getElementById('fp-hud').classList.remove('hidden');
+        this.applyCameraTransform();
+        showToast('Modo Pessoa (1,60 m): WASD anda, K catálogo, C agacha, E portas, X colisão, F mouse');
+      });
     },
 
     exit() {
       if (!this.active) return;
-      this.active = false;
       this.clearInputs();
 
       if (document.pointerLockElement === canvas) {
@@ -200,25 +234,36 @@ export function createFpMode(deps) {
       }
 
       document.getElementById('fp-hud').classList.add('hidden');
-      document.querySelector('header').classList.remove('hidden');
-      document.getElementById('hint-bar').classList.remove('hidden');
       sidebar.classList.remove('fp-sidebar-open');
 
-      if (this.savedSidebarOpen) {
-        setSidebarOpen(true);
-        sidebar.classList.remove('-translate-x-[120%]');
-      }
+      const orbit = this.savedOrbit;
+      const finish = () => {
+        this.active = false;
+        document.querySelector('header').classList.remove('hidden');
+        document.getElementById('hint-bar').classList.remove('hidden');
+        if (this.savedSidebarOpen) {
+          setSidebarOpen(true);
+          sidebar.classList.remove('-translate-x-[120%]');
+        }
+        camera.rotation.order = 'XYZ';
+        if (orbit) {
+          camera.fov = orbit.fov;
+          camera.position.copy(orbit.pos);
+          controls.target.copy(orbit.target);
+          camera.updateProjectionMatrix();
+        }
+        controls.enabled = true;
+        controls.update();
+        showToast('Voltou para a câmera 3D orbital');
+      };
 
-      camera.rotation.order = 'XYZ';
-      if (this.savedOrbit) {
-        camera.fov = this.savedOrbit.fov;
-        camera.position.copy(this.savedOrbit.pos);
-        controls.target.copy(this.savedOrbit.target);
-        camera.updateProjectionMatrix();
-      }
-      controls.enabled = true;
-      controls.update();
-      showToast('Voltou para a câmera 3D orbital');
+      if (!orbit) { finish(); return; }
+
+      // Voa de volta até a vista orbital de onde saiu (também cancela
+      // um voo de entrada em andamento, se o Esc vier no meio do caminho).
+      const m = new THREE.Matrix4().lookAt(orbit.pos, orbit.target, new THREE.Vector3(0, 1, 0));
+      const orbitQuat = new THREE.Quaternion().setFromRotationMatrix(m);
+      this.startTransition('exit', orbit.pos, orbitQuat, orbit.fov, finish);
     },
 
     clearInputs() {
@@ -317,6 +362,7 @@ export function createFpMode(deps) {
 
     update(delta) {
       const dt = Math.min(delta, 0.05);
+      if (this.transition) { this.stepTransition(dt); return; }
 
       let moveForward = (this.keys.w ? 1 : 0) - (this.keys.s ? 1 : 0) - this.joyVec.y;
       let moveRight   = (this.keys.d ? 1 : 0) - (this.keys.a ? 1 : 0) + this.joyVec.x;
