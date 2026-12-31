@@ -91,5 +91,5 @@
     <clipPath id="clip-nome"><rect x="40" y="1470" width="1780" height="720"/></clipPath>
   </defs>
   <g transform="scale(0.62) translate(-360,-10)"><g clip-path="url(#clip-simbolo)"><use href="#logo-original"/></g></g>
-  <g transform="translate(700,60) scale(0.92) translate(-40,-1470)"><g clip-path="url(#clip-nome)"><use href="#logo-original"/></g></g>
+  <g transform="translate(700,95) scale(0.92) translate(-40,-1470)"><g clip-path="url(#clip-nome)"><use href="#logo-original"/></g></g>
 </svg>
