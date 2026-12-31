@@ -835,6 +835,10 @@ canvas.addEventListener('pointerdown', (ev) => {
   if (ev.button !== 0) return;
   fpHitItemThisDown = false;
 
+  // 1ª pessoa no toque: arrastar é olhar em volta, nunca arrastar móvel.
+  // Pegar/soltar objeto é toque curto, tratado no fpMode.
+  if (fpMode.active && ev.pointerType !== 'mouse') return;
+
   if (fpMode.active && carryingItem) {
     stopCarry(true);
     fpHitItemThisDown = true;

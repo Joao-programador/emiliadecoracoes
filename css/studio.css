@@ -730,3 +730,42 @@ input[type="range"] {
 .swatch-custom input[type="color"] {
   position: absolute; inset: 0; opacity: 0; cursor: pointer;
 }
+
+/* ============ Adaptação mobile completa ============ */
+#viewport { touch-action: none; }
+@media (max-width: 767px) {
+  html, body { height: 100dvh; overscroll-behavior: none; }
+  /* Painel vira folha inferior (bottom sheet) */
+  #sidebar {
+    top: auto !important; left: 0 !important; right: 0 !important;
+    bottom: 0 !important; width: auto !important; max-width: none !important;
+    height: 74dvh; border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  #ai-drawer {
+    left: 0 !important; right: 0 !important; bottom: 0 !important;
+    width: auto !important; max-width: none !important;
+    height: 82dvh; border-radius: 22px 22px 0 0;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  /* Inspetor como folha inferior rolável */
+  #inspector {
+    left: 0 !important; right: 0 !important; bottom: 0 !important;
+    width: auto !important; max-width: none !important; transform: none !important;
+    max-height: 62dvh; overflow-y: auto; border-radius: 22px 22px 0 0;
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+  /* Catálogo em 2 colunas tocáveis */
+  #inventory-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .catalog-card, .cat-card { min-height: 64px; }
+  /* Alvos de toque confortáveis */
+  button, .ui-btn, .tab-btn, select, input[type="range"] { min-height: 48px; }
+  input[type="range"] { accent-color: var(--primary-deep); }
+  .tab-btn { flex: 1 1 0; font-size: 0.8rem; }
+  /* Cabeçalho compacto, sem estourar */
+  header { padding-top: env(safe-area-inset-top); }
+  .brand-logo { height: 44px; }
+  /* FPS: joystick e botões maiores, longe da barra de gestos */
+  #fp-joystick, .fp-joystick { width: 132px !important; height: 132px !important; bottom: calc(1.25rem + env(safe-area-inset-bottom)) !important; }
+  #fp-hud button, .fp-btn { min-width: 52px; min-height: 52px; }
+}
